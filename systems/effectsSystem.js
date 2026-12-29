@@ -39,6 +39,7 @@ export class EffectsSystem {
     }
 
     spawnPopup(x, y, text, color = '#e6edf7', duration = 1.1) {
+        if (this.popups.length >= 24) this.popups.shift();
         this.popups.push({
             x,
             y,
@@ -52,6 +53,7 @@ export class EffectsSystem {
 
     spawnBurst(x, y, color = '#f59e0b', count = 14) {
         for (let i = 0; i < count; i += 1) {
+            if (this.bursts.length >= 120) this.bursts.shift();
             const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
             const speed = 70 + Math.random() * 140;
             this.bursts.push({
@@ -68,6 +70,7 @@ export class EffectsSystem {
     }
 
     spawnRing(x, y, maxRadius = 64, color = '#38bdf8', duration = 0.55) {
+        if (this.rings.length >= 16) this.rings.shift();
         this.rings.push({
             x,
             y,
