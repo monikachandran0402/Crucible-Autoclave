@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 02 — Game Engine**
+**Phase 03 — Environment Design**
 
-Responsive HTML5 Canvas game engine with a fixed-timestep game loop, clamped delta time, smooth tween/spring animations, camera parallax & shake, offscreen backdrop caching, and a layered rendering pipeline.
+Layered 2D industrial foundry built on a responsive HTML5 Canvas engine, featuring twin smelting furnaces, pressurized steam pipes with relief valves & gauges, flowing molten metal troughs & pouring spouts, moving conveyor belts with ore/ingots, overhead crane, rotating gears, pneumatic press, steam plumes, and rising embers.
 
 ## Folder Structure
 
@@ -17,6 +17,7 @@ Crucible Autoclave/
 │   ├── loop.js                # Fixed-timestep loop, delta time, spiral-of-death guard, FPS graph
 │   ├── animation.js           # Easing curves, damp/lerp helpers, AnimationManager & Spring
 │   ├── camera.js              # Damped pointer parallax, smooth zoom & trauma screen shake
+│   ├── environment.js         # 2D foundry architecture, furnaces, molten flow, pipes & machinery
 │   ├── renderer.js            # ResizeObserver + DPR-aware layered Canvas 2D renderer
 │   ├── input.js               # Unified keyboard & pointer input manager
 │   ├── assets.js              # Image, audio, and JSON asset preloader/cache

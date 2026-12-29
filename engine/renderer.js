@@ -236,48 +236,25 @@ export class Renderer {
         const breathe = 0.5 + 0.5 * Math.sin(timeSec * 2.1);
 
         ctx.save();
-        ctx.globalAlpha = 0.2 + 0.8 * reveal;
+        ctx.globalAlpha = 0.25 + 0.75 * reveal;
 
-        // Outer structural containment frame
-        const pad = 44;
-        ctx.strokeStyle = 'rgba(123, 140, 163, 0.25)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
-
-        // Corner calibration brackets
-        const corner = 24;
-        ctx.strokeStyle = CONFIG.COLORS.amber;
-        ctx.lineWidth = 2;
+        // Heavy vessel drop shadow onto the foundry wall arch
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
         ctx.beginPath();
-        // Top-left
-        ctx.moveTo(pad, pad + corner);
-        ctx.lineTo(pad, pad);
-        ctx.lineTo(pad + corner, pad);
-        // Top-right
-        ctx.moveTo(width - pad - corner, pad);
-        ctx.lineTo(width - pad, pad);
-        ctx.lineTo(width - pad, pad + corner);
-        // Bottom-right
-        ctx.moveTo(width - pad, height - pad - corner);
-        ctx.lineTo(width - pad, height - pad);
-        ctx.lineTo(width - pad - corner, height - pad);
-        // Bottom-left
-        ctx.moveTo(pad + corner, height - pad);
-        ctx.lineTo(pad, height - pad);
-        ctx.lineTo(pad, height - pad - corner);
-        ctx.stroke();
+        ctx.arc(cx, cy + 10, radius + 16, 0, Math.PI * 2);
+        ctx.fill();
 
         // Soft thermal core glow reactive to temperature + pulse impulse
-        const glowRadius = radius * (1.18 + pulseImpulse * 0.28);
+        const glowRadius = radius * (1.28 + pulseImpulse * 0.3);
         const coreGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, glowRadius);
         const heatRatio = clamp((state.autoclave.temperature - 20) / 1000, 0, 1);
         const glowAlpha = clamp(
-            0.14 + breathe * 0.08 + heatRatio * 0.18 + pulseImpulse * 0.22,
+            0.18 + breathe * 0.08 + heatRatio * 0.18 + pulseImpulse * 0.25,
             0,
-            0.65
+            0.72
         );
-        coreGlow.addColorStop(0, `rgba(245, 158, 11, ${glowAlpha.toFixed(3)})`);
-        coreGlow.addColorStop(0.5, `rgba(239, 91, 37, ${(glowAlpha * 0.48).toFixed(3)})`);
+        coreGlow.addColorStop(0, `rgba(255, 198, 70, ${glowAlpha.toFixed(3)})`);
+        coreGlow.addColorStop(0.5, `rgba(239, 91, 37, ${(glowAlpha * 0.52).toFixed(3)})`);
         coreGlow.addColorStop(1, 'rgba(239, 91, 37, 0)');
         ctx.fillStyle = coreGlow;
         ctx.beginPath();
@@ -286,7 +263,7 @@ export class Renderer {
 
         // Expanding impulse shockwave ripples
         for (const ripple of ripples) {
-            const alpha = (1 - ripple.progress) * 0.55;
+            const alpha = (1 - ripple.progress) * 0.58;
             ctx.strokeStyle =
                 ripple.color === 'cyan'
                     ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
@@ -297,18 +274,47 @@ export class Renderer {
             ctx.stroke();
         }
 
-        // Outer autoclave vessel ring
-        ctx.strokeStyle = CONFIG.COLORS.steel;
-        ctx.lineWidth = 10;
+        // Recessed furnace chamber interior behind the hex core
+        const interiorGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, radius - 6);
+        interiorGrad.addColorStop(0, '#2d1c10');
+        interiorGrad.addColorStop(0.55, '#151923');
+        interiorGrad.addColorStop(1, '#0b0e14');
+        ctx.fillStyle = interiorGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius - 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer heavy cast-steel autoclave vessel collar
+        const rimGrad = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+        rimGrad.addColorStop(0, '#5a697f');
+        rimGrad.addColorStop(0.5, '#2b3444');
+        rimGrad.addColorStop(1, '#1a202c');
+        ctx.strokeStyle = rimGrad;
+        ctx.lineWidth = 18;
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
 
+        // Brass locking bolts / lugs spaced around the autoclave hatch
+        const boltCount = 12;
+        for (let i = 0; i < boltCount; i += 1) {
+            const angle = (Math.PI * 2 * i) / boltCount;
+            const bx = cx + Math.cos(angle) * radius;
+            const by = cy + Math.sin(angle) * radius;
+            ctx.fillStyle = '#c88d55';
+            ctx.beginPath();
+            ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1e1610';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
         // Subtle metallic bevel highlight on vessel ring
-        ctx.strokeStyle = 'rgba(230, 237, 247, 0.12)';
+        ctx.strokeStyle = 'rgba(230, 237, 247, 0.2)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(cx, cy, radius + 4.5, -Math.PI * 0.85, -Math.PI * 0.15);
+        ctx.arc(cx, cy, radius + 8.5, -Math.PI * 0.85, -Math.PI * 0.15);
         ctx.stroke();
 
         // Rotating vernier calibration ticks
@@ -316,12 +322,12 @@ export class Renderer {
         ctx.translate(cx, cy);
         ctx.rotate(timeSec * 0.06);
         const tickCount = 48;
-        ctx.strokeStyle = 'rgba(142, 157, 179, 0.35)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
         for (let i = 0; i < tickCount; i += 1) {
             const angle = (Math.PI * 2 * i) / tickCount;
             const isMajor = i % 6 === 0;
-            const inner = radius + 12;
-            const outer = radius + (isMajor ? 22 : 17);
+            const inner = radius + 16;
+            const outer = radius + (isMajor ? 26 : 21);
             ctx.lineWidth = isMajor ? 2 : 1;
             ctx.beginPath();
             ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
@@ -335,10 +341,10 @@ export class Renderer {
         ctx.translate(cx, cy);
         ctx.rotate(-timeSec * 0.14);
         ctx.setLineDash([12, 10]);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(0, 0, radius + 30, 0, Math.PI * 2);
+        ctx.arc(0, 0, radius + 34, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
@@ -346,18 +352,18 @@ export class Renderer {
         const scanAngle = state.visuals?.scanAngle ?? timeSec * 0.9;
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, 0, radius - 24, scanAngle, scanAngle + 0.85);
+        ctx.arc(0, 0, radius - 26, scanAngle, scanAngle + 0.85);
         ctx.stroke();
         ctx.restore();
 
         // Inner vessel pressure ring
-        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.42 + breathe * 0.32 + pulseImpulse * 0.25).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.48 + breathe * 0.32 + pulseImpulse * 0.25).toFixed(3)})`;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(cx, cy, radius - 24, 0, Math.PI * 2);
+        ctx.arc(cx, cy, radius - 26, 0, Math.PI * 2);
         ctx.stroke();
 
         // Segmented pressure arc indicator around inner ring
@@ -372,7 +378,7 @@ export class Renderer {
         ctx.lineWidth = 4;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(cx, cy, radius - 42, startArc, startArc + maxSweep * pressureRatio);
+        ctx.arc(cx, cy, radius - 44, startArc, startArc + maxSweep * pressureRatio);
         ctx.stroke();
 
         // Crucible inner hex core with smooth pulse scale
@@ -389,16 +395,26 @@ export class Renderer {
             else ctx.lineTo(px, py);
         }
         ctx.closePath();
-        ctx.fillStyle = `rgba(245, 158, 11, ${(0.1 + pulseImpulse * 0.18).toFixed(3)})`;
+        ctx.fillStyle = `rgba(245, 158, 11, ${(0.18 + pulseImpulse * 0.22).toFixed(3)})`;
         ctx.fill();
         ctx.strokeStyle = CONFIG.COLORS.amber;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.4;
         ctx.stroke();
+
+        // Glowing central crucible eye
+        const coreCenter = ctx.createRadialGradient(0, 0, 2, 0, 0, 26 + pulseImpulse * 10);
+        coreCenter.addColorStop(0, 'rgba(255, 248, 200, 0.92)');
+        coreCenter.addColorStop(0.5, 'rgba(245, 158, 11, 0.5)');
+        coreCenter.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = coreCenter;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26 + pulseImpulse * 10, 0, Math.PI * 2);
+        ctx.fill();
 
         // Inner counter-rotating containment diamond
         ctx.rotate(timeSec * 0.35);
         const innerR = 22 + breathe * 1.5 + pulseImpulse * 5;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(0, -innerR);
@@ -409,23 +425,18 @@ export class Renderer {
         ctx.stroke();
         ctx.restore();
 
-        // Crosshair axes
-        ctx.strokeStyle = 'rgba(123, 140, 163, 0.18)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx - radius - 64, cy);
-        ctx.lineTo(cx + radius + 64, cy);
-        ctx.moveTo(cx, cy - radius - 64);
-        ctx.lineTo(cx, cy + radius + 64);
-        ctx.stroke();
-
-        // Technical centerline readout below the vessel
-        ctx.fillStyle = CONFIG.COLORS.textMuted;
-        ctx.font = '600 12px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+        // Subtle engraved pedestal nameplate below the vessel
+        const label = level ? level.name.toUpperCase() : 'CHAMBER STANDBY';
+        ctx.font = '600 11px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const statusLabel = level ? level.name.toUpperCase() : 'CHAMBER STANDBY';
-        ctx.fillText(statusLabel, cx, cy + radius + 54);
+        ctx.fillStyle = 'rgba(12, 16, 24, 0.8)';
+        ctx.fillRect(cx - 124, cy + radius + 42, 248, 22);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx - 124, cy + radius + 42, 248, 22);
+        ctx.fillStyle = CONFIG.COLORS.text;
+        ctx.fillText(label, cx, cy + radius + 53);
 
         ctx.restore();
     }

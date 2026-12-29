@@ -6,6 +6,7 @@ import { InputManager } from './input.js';
 import { AssetManager } from './assets.js';
 import { AnimationManager, Easing, damp } from './animation.js';
 import { Camera } from './camera.js';
+import { FoundryEnvironment } from './environment.js';
 import { createInitialState } from './state.js';
 import { LevelLoader } from '../levels/levelLoader.js';
 import { SystemManager } from '../systems/systemManager.js';
@@ -31,6 +32,7 @@ export class Game {
         this.input = new InputManager(canvas, this.renderer);
         this.animations = new AnimationManager();
         this.camera = new Camera(CONFIG.CANVAS_WIDTH / 2, CONFIG.CANVAS_HEIGHT / 2);
+        this.environment = new FoundryEnvironment();
         this.levelLoader = new LevelLoader();
         this.systems = new SystemManager();
         this.state = createInitialState();
@@ -266,12 +268,14 @@ export class Game {
         // Smooth continuous visual clocks driven by frame delta time
         this.state.renderTime += visualDt;
         this.state.visuals.scanAngle = (this.state.visuals.scanAngle + visualDt * 0.85) % (Math.PI * 2);
+        this.environment.update(visualDt, this.state);
         this._updateAmbientParticles(visualDt);
 
         this.renderer.beginFrame();
 
-        // World/chamber layer transformed by camera parallax + shake
+        // World/foundry layer transformed by camera parallax + shake
         this.renderer.beginCamera(this.camera);
+        this.environment.renderBackground(this.renderer.ctx, this.state);
         this.renderer.drawChamberPreview(
             this.state,
             this.state.renderTime,
@@ -280,6 +284,7 @@ export class Game {
         );
         this.renderer.drawAmbientParticles(this._particles);
         this.systems.render(this.renderer, this);
+        this.environment.renderForeground(this.renderer.ctx);
         this.renderer.endCamera();
 
         // Screen-space reticle & subtle vignette post pass
