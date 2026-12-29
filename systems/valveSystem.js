@@ -25,6 +25,8 @@ export class ValveSystem {
 
     init(game) {
         this._createValves();
+        this.reversalEnabled = game.currentLevel?.reversalEnabled !== false;
+        this.reversalInterval = game.currentLevel?.reversalInterval ?? 3;
         this.activationCount = 0;
         this.reversalCount = 0;
         this.reversalFlashTimer = 0;
@@ -32,12 +34,14 @@ export class ValveSystem {
         this._syncState(game.state);
     }
 
-    reset(game, _level) {
+    reset(game, level) {
         this._createValves();
         this._steamJets = [];
         this._nearbyValve = null;
         this._hoveredValve = null;
         this._time = 0;
+        this.reversalEnabled = level?.reversalEnabled !== false;
+        this.reversalInterval = level?.reversalInterval ?? 3;
         this.activationCount = 0;
         this.reversalCount = 0;
         this.reversalFlashTimer = 0;
@@ -160,7 +164,7 @@ export class ValveSystem {
         });
 
         // Warn when the NEXT activation will trigger a conveyor reversal
-        if (cyclePos === this.reversalInterval - 1) {
+        if (this.reversalEnabled !== false && cyclePos === this.reversalInterval - 1) {
             game?.events?.emit('reversal:warning', {
                 nextActivation: this.activationCount + 1,
                 remaining: 1,
@@ -168,7 +172,7 @@ export class ValveSystem {
         }
 
         // Every 3rd successful activation reverses all adjacent conveyor lanes
-        if (cyclePos === 0) {
+        if (this.reversalEnabled !== false && cyclePos === 0) {
             const reversedLanes = [];
             const cs = game?.conveyorSystem;
             if (cs && Array.isArray(valve.adjacentLanes)) {

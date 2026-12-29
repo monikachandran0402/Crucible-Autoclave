@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 15 — Level 1: Foundry Initiation**
+**Phase 16 — Level 2: Reversal Protocol**
 
-Tutorial chamber featuring one autoclave, one active conveyor lane (`intake`), wide safe pressure limits (`3.0–9.0 atm`), slag hazards disabled, fast 2-tray sterilization, and guided step-by-step prompts teaching pressure control and sterilization.
+Split-lane foundry challenge featuring two active conveyor lanes (`intake` & `discharge`), two sealed tray targets, the 3rd-activation conveyor reversal mechanic, tighter safe pressure limits (`3.8–8.2 atm`), and elevated molten/cooling slag hazards.
 
 ## Folder Structure
 

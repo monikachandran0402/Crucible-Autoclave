@@ -30,28 +30,36 @@ export class SlagSystem {
 
     init(game) {
         this._setupZones();
-        this.hazards = [];
-        this._sparks = [];
-        this.enabled = game.currentLevel?.slagEnabled !== false;
-        this._spawnTimer = 2.6;
-        if (this.enabled) {
-            this._spawnHazard(242, 526, 'intake', SLAG_STATES.MOLTEN, game);
-            this._spawnHazard(1038, 526, 'discharge', SLAG_STATES.COOLING, game);
-        }
-        this._syncState(game.state);
+        this._configureLevel(game.currentLevel, game);
     }
 
     reset(game, level) {
         this._setupZones();
+        this._time = 0;
+        this._nearbySolid = null;
+        this._configureLevel(level, game);
+    }
+
+    _configureLevel(level, game) {
         this.hazards = [];
         this._sparks = [];
         this.enabled = level?.slagEnabled !== false;
-        this._spawnTimer = 2.6;
-        this._time = 0;
-        this._nearbySolid = null;
+        this._spawnInterval = level?.slagSpawnInterval ?? 6.2;
+        this._maxHazards = level?.slagMaxHazards ?? 6;
+        this._spawnTimer = Math.min(2.6, this._spawnInterval * 0.5);
+
         if (this.enabled) {
-            this._spawnHazard(242, 526, 'intake', SLAG_STATES.MOLTEN, game);
-            this._spawnHazard(1038, 526, 'discharge', SLAG_STATES.COOLING, game);
+            const initial = level?.initialHazards ?? 2;
+            const seeds = [
+                { x: 242, y: 526, lane: 'intake', state: SLAG_STATES.MOLTEN },
+                { x: 1038, y: 526, lane: 'discharge', state: SLAG_STATES.COOLING },
+                { x: 204, y: 526, lane: 'intake', state: SLAG_STATES.COOLING },
+                { x: 1072, y: 526, lane: 'discharge', state: SLAG_STATES.MOLTEN },
+            ];
+            for (let i = 0; i < Math.min(initial, seeds.length); i += 1) {
+                const s = seeds[i];
+                this._spawnHazard(s.x, s.y, s.lane, s.state, game);
+            }
         }
         this._syncState(game.state);
     }
@@ -84,7 +92,8 @@ export class SlagSystem {
     }
 
     _spawnHazard(x, y, laneId = null, initialState = SLAG_STATES.MOLTEN, game = null) {
-        if (this.hazards.length >= 6) return null;
+        const cap = this._maxHazards ?? 6;
+        if (this.hazards.length >= cap) return null;
 
         const hazard = {
             id: `slag-${this._nextId++}`,
@@ -137,7 +146,8 @@ export class SlagSystem {
         // 1. Periodic molten slag drip spawn inside dangerous conveyor zones
         this._spawnTimer -= dt;
         if (this._spawnTimer <= 0) {
-            this._spawnTimer = 6.2 + Math.random() * 3.0;
+            const baseInterval = this._spawnInterval ?? 6.2;
+            this._spawnTimer = baseInterval + Math.random() * 2.4;
             const zone = this.dangerZones[Math.floor(Math.random() * this.dangerZones.length)];
             if (zone) {
                 const offsetX = (Math.random() - 0.5) * 44;
