@@ -57,6 +57,7 @@ export class LevelLoader {
             },
             objectives: Array.isArray(data.objectives) ? data.objectives : [],
             entities: Array.isArray(data.entities) ? data.entities : [],
+            auxAutoclaves: Array.isArray(data.auxAutoclaves) ? data.auxAutoclaves : [],
         };
     }
 }

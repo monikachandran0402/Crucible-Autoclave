@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 16 — Level 2: Reversal Protocol**
+**Phase 17 — Level 3: Slag Containment**
 
-Split-lane foundry challenge featuring two active conveyor lanes (`intake` & `discharge`), two sealed tray targets, the 3rd-activation conveyor reversal mechanic, tighter safe pressure limits (`3.8–8.2 atm`), and elevated molten/cooling slag hazards.
+Medium-difficulty foundry chamber featuring multiple autoclaves (`MAIN`, `UNIT A`, `UNIT B`) with distinct safe pressure bands, all 3 active conveyor lanes, 4 sealed trays, and increased molten/cooling slag hazards.
 
 ## Folder Structure
 
