@@ -90,16 +90,32 @@ export class ConveyorSystem {
         ];
 
         const allowed = Array.isArray(level?.activeLanes) ? level.activeLanes : null;
+        const speedScale = level?.conveyorSpeedScale ?? 1.0;
+        const initialStates = level?.initialConveyorStates ?? null;
         this.lanes = defs
             .filter((d) => !allowed || allowed.includes(d.id))
-            .map((d) => ({
-                ...d,
-                scroll: 0,
-                dir: 1,
-                flash: 0,
-                proximityRadius: 82,
-                clickRadius: 34,
-            }));
+            .map((d) => {
+                const startState =
+                    (initialStates && STATE_ORDER.includes(initialStates[d.id])
+                        ? initialStates[d.id]
+                        : d.state);
+                const startDir =
+                    startState === CONVEYOR_STATES.FORWARD
+                        ? 1
+                        : startState === CONVEYOR_STATES.REVERSE
+                          ? -1
+                          : 0;
+                return {
+                    ...d,
+                    speed: Math.round(d.speed * speedScale),
+                    state: startState,
+                    scroll: 0,
+                    dir: startDir,
+                    flash: 0,
+                    proximityRadius: 82,
+                    clickRadius: 34,
+                };
+            });
     }
 
     getLane(id) {

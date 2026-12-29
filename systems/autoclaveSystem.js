@@ -22,11 +22,13 @@ export class AutoclaveSystem {
 
     init(game) {
         this._resetTimers(game?.state?.autoclave);
+        this._pressureBuildRate = game?.currentLevel?.pressureBuildRate ?? 0.28;
         this._setupAuxUnits(game?.currentLevel);
     }
 
     reset(_game, level) {
         this._resetTimers(level?.autoclave);
+        this._pressureBuildRate = level?.pressureBuildRate ?? 0.28;
         this._setupAuxUnits(level);
     }
 

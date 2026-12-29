@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 17 — Level 3: Slag Containment**
+**Phase 18 — Level 4: Final Smelting Hall**
 
-Medium-difficulty foundry chamber featuring multiple autoclaves (`MAIN`, `UNIT A`, `UNIT B`) with distinct safe pressure bands, all 3 active conveyor lanes, 4 sealed trays, and increased molten/cooling slag hazards.
+Hardest foundry chamber featuring dual pressurized autoclaves (`MAIN` + `HALL EAST`), faster complex conveyors (`1.45×` speed with reversed starting chamber lane), aggressive slag hazards (`9` max, `3.1s` drip interval), and tight sterilization timing (`5` trays, `4.6–7.4 atm`).
 
 ## Folder Structure
 
