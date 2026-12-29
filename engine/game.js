@@ -23,6 +23,7 @@ import { ConveyorSystem } from '../systems/conveyorSystem.js';
 import { TraySystem } from '../systems/traySystem.js';
 import { SlagSystem } from '../systems/slagSystem.js';
 import { CollisionSystem } from '../systems/collisionSystem.js';
+import { EffectsSystem } from '../systems/effectsSystem.js';
 import { UIManager } from '../ui/uiManager.js';
 
 /**
@@ -64,6 +65,7 @@ export class Game {
         this.traySystem = new TraySystem();
         this.slagSystem = new SlagSystem();
         this.collisionSystem = new CollisionSystem();
+        this.effectsSystem = new EffectsSystem();
         this.audioSystem = new AudioSystem(this.assets);
 
         this.systems
@@ -76,6 +78,7 @@ export class Game {
             .register('trays', this.traySystem)
             .register('slag', this.slagSystem)
             .register('collision', this.collisionSystem)
+            .register('effects', this.effectsSystem)
             .register('audio', this.audioSystem);
 
         this.ui = new UIManager(uiRoot, this.events, this);
@@ -172,9 +175,9 @@ export class Game {
         try {
             if (typeof document === 'undefined') return;
             if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen?.().catch(() => {});
+                document.documentElement.requestFullscreen?.().catch(() => { });
             } else {
-                document.exitFullscreen?.().catch(() => {});
+                document.exitFullscreen?.().catch(() => { });
             }
         } catch {
             // Fullscreen API unsupported or blocked

@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 20 — Main Menu & Settings**
+**Phase 21 — Audio & Effects**
 
-Polished menu suite featuring the Main Menu, 2×2 **4-card Level Select** grid with difficulty badges and saved unlock progression, **Settings** panel (audio mute, master volume slider, fullscreen toggle, telemetry toggle), and seamless navigation across every game state.
+Procedural Web Audio API sound effects (furnace rumble ambience, valve clicks, steam hiss, reversal siren, pressure warning alarms, slag burns, and sterilization chimes) paired with molten-metal shimmer animations, halo rings, floating popups, spark bursts, and warning flashes.
 
 ## Folder Structure
 
