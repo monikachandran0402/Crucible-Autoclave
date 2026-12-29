@@ -131,24 +131,29 @@
             <!-- Title / Main Menu Overlay -->
             <section class="overlay" data-screen="menu" aria-label="Main menu">
                 <div class="panel menu-panel">
-                    <p class="eyebrow">PHASE 14 &bull; GAME STATES &amp; SAVING</p>
+                    <p class="eyebrow">PHASE 20 &bull; MAIN MENU &amp; SETTINGS</p>
                     <h1 class="title">Crucible<br /><span>Autoclave</span></h1>
                     <p class="subtitle">
-                        Play across three industrial chambers with saved local progression,
-                        level selection, pause, game over, and victory states.
+                        Master four pressurized foundry chambers with steam valves, moving
+                        conveyor lanes, and molten slag containment.
                     </p>
-                    <p class="save-summary" data-ui="save-summary">PROGRESS SAVED: 0/3 CHAMBERS CLEARED</p>
+                    <p class="save-summary" data-ui="save-summary">PROGRESS SAVED: 0/4 CHAMBERS CLEARED</p>
 
                     <div class="menu-actions">
                         <button type="button" class="btn btn-primary" data-action="start">
-                            ENTER CHAMBER
+                            PLAY CHAMBER
                         </button>
                         <button type="button" class="btn btn-secondary" data-action="level-select">
-                            SELECT LEVEL
+                            SELECT LEVEL (4)
                         </button>
-                        <button type="button" class="btn btn-ghost" data-action="debug">
-                            TOGGLE TELEMETRY
-                        </button>
+                        <div class="menu-row">
+                            <button type="button" class="btn btn-ghost btn-sm" data-action="settings">
+                                SETTINGS
+                            </button>
+                            <button type="button" class="btn btn-ghost btn-sm" data-action="fullscreen" data-ui="fullscreen-toggle">
+                                FULLSCREEN
+                            </button>
+                        </div>
                     </div>
 
                     <div class="key-hints" aria-label="Keyboard shortcuts">
@@ -161,17 +166,66 @@
                 </div>
             </section>
 
-            <!-- Level Selection Overlay -->
+            <!-- Level Selection Overlay (4 Cards) -->
             <section class="overlay is-hidden" data-screen="level_select" aria-label="Level selection">
                 <div class="panel level-panel">
                     <p class="eyebrow">SELECT CHAMBER</p>
                     <h2 class="overlay-title">Level Select</h2>
                     <div class="level-grid" data-ui="level-grid"></div>
-                    <div class="menu-actions" style="margin-top: 16px;">
+                    <div class="menu-row" style="margin-top: 16px;">
                         <button type="button" class="btn btn-ghost btn-sm" data-action="reset-progress">
-                            RESET SAVED PROGRESS
+                            RESET PROGRESS
                         </button>
-                        <button type="button" class="btn btn-secondary" data-action="menu">
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="menu">
+                            BACK TO MENU
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Overlay -->
+            <section class="overlay is-hidden" data-screen="settings" aria-label="Settings">
+                <div class="panel settings-panel">
+                    <p class="eyebrow">SYSTEM CONFIGURATION</p>
+                    <h2 class="overlay-title">Settings</h2>
+
+                    <div class="setting-item">
+                        <div class="setting-row">
+                            <span class="hud-label">SOUND EFFECTS</span>
+                            <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-mute" data-ui="sound-toggle" aria-pressed="false">
+                                AUDIO: ON
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-row">
+                            <span class="hud-label">MASTER VOLUME</span>
+                            <span class="hud-value hud-cyan" data-ui="volume-value">70%</span>
+                        </div>
+                        <input type="range" class="volume-slider" min="0" max="100" value="70" data-ui="volume-slider" aria-label="Master volume" />
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-row">
+                            <span class="hud-label">DISPLAY</span>
+                            <button type="button" class="btn btn-secondary btn-sm" data-action="fullscreen" data-ui="fullscreen-toggle">
+                                ENTER FULLSCREEN
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-row">
+                            <span class="hud-label">DEVELOPER OVERLAY</span>
+                            <button type="button" class="btn btn-ghost btn-sm" data-action="debug">
+                                TOGGLE TELEMETRY
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="menu-actions" style="margin-top: 18px;">
+                        <button type="button" class="btn btn-primary" data-action="menu">
                             BACK TO MENU
                         </button>
                     </div>

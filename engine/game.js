@@ -10,6 +10,7 @@ import { FoundryEnvironment } from './environment.js';
 import { createInitialState } from './state.js';
 import { ProgressStorage } from './storage.js';
 import { LevelLoader } from '../levels/levelLoader.js';
+import { getDifficultyProfile } from '../levels/difficultyConfig.js';
 import { getAllLevelDefinitions, getNextLevelDefinition } from '../levels/levelRegistry.js';
 import { SystemManager } from '../systems/systemManager.js';
 import { EntitySystem } from '../systems/entitySystem.js';
@@ -156,6 +157,30 @@ export class Game {
         this.setState(GAME_STATES.LEVEL_SELECT);
     }
 
+    openSettings() {
+        this.setState(GAME_STATES.SETTINGS);
+    }
+
+    setVolume(volume) {
+        const clamped = Math.max(0, Math.min(1, Number(volume) || 0));
+        this.audioSystem.setVolume(clamped);
+        this.state.volume = clamped;
+        this.events.emit('audio:volume', { volume: clamped });
+    }
+
+    toggleFullscreen() {
+        try {
+            if (typeof document === 'undefined') return;
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        } catch {
+            // Fullscreen API unsupported or blocked
+        }
+    }
+
     startNextLevel() {
         const next = this.currentLevel ? getNextLevelDefinition(this.currentLevel.id) : null;
         if (next) {
@@ -200,18 +225,22 @@ export class Game {
     }
 
     getLevelSelectData() {
-        return getAllLevelDefinitions().map((lvl) => ({
-            id: lvl.id,
-            index: lvl.index,
-            name: lvl.name,
-            description: lvl.description,
-            trayCount: lvl.trayCount ?? 3,
-            safeMin: lvl.autoclave.safeMin,
-            safeMax: lvl.autoclave.safeMax,
-            unlocked: this.storage.isUnlocked(lvl.id),
-            completed: this.storage.isCompleted(lvl.id),
-            bestScore: this.storage.getBestScore(lvl.id),
-        }));
+        return getAllLevelDefinitions().map((lvl) => {
+            const prof = getDifficultyProfile(lvl.id);
+            return {
+                id: lvl.id,
+                index: lvl.index,
+                name: lvl.name,
+                description: lvl.description,
+                difficulty: prof?.tier ?? 'NORMAL',
+                trayCount: prof?.trayCount ?? lvl.trayCount ?? 3,
+                safeMin: prof?.safeMin ?? lvl.autoclave.safeMin,
+                safeMax: prof?.safeMax ?? lvl.autoclave.safeMax,
+                unlocked: this.storage.isUnlocked(lvl.id),
+                completed: this.storage.isCompleted(lvl.id),
+                bestScore: this.storage.getBestScore(lvl.id),
+            };
+        });
     }
 
     resetProgress() {
@@ -473,6 +502,9 @@ export class Game {
     _registerEventHandlers() {
         this.events.on('ui:start', (payload) => this.startGame(payload?.levelId ?? null));
         this.events.on('ui:levelSelect', () => this.openLevelSelect());
+        this.events.on('ui:settings', () => this.openSettings());
+        this.events.on('ui:volume', ({ volume }) => this.setVolume(volume));
+        this.events.on('ui:fullscreen', () => this.toggleFullscreen());
         this.events.on('ui:nextLevel', () => this.startNextLevel());
         this.events.on('ui:resetProgress', () => this.resetProgress());
         this.events.on('ui:resume', () => this.togglePause());

@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 19 — Difficulty Balancing**
+**Phase 20 — Main Menu & Settings**
 
-Centralized progressive difficulty table (`levels/difficultyConfig.js`) applied automatically by `LevelLoader` so pressure bands, build rates, conveyor speeds, slag hazards, tray counts, and processing times scale smoothly from **Level 1 (EASY)** to **Level 4 (HARD)**.
+Polished menu suite featuring the Main Menu, 2×2 **4-card Level Select** grid with difficulty badges and saved unlock progression, **Settings** panel (audio mute, master volume slider, fullscreen toggle, telemetry toggle), and seamless navigation across every game state.
 
 ## Folder Structure
 

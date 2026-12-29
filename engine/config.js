@@ -3,8 +3,8 @@
  */
 export const CONFIG = Object.freeze({
     TITLE: 'Crucible Autoclave',
-    VERSION: '0.19.0',
-    PHASE: 'PHASE 19',
+    VERSION: '0.20.0',
+    PHASE: 'PHASE 20',
 
     // Virtual logical resolution (aspect ratio 16:9)
     CANVAS_WIDTH: 1280,
@@ -79,6 +79,7 @@ export const GAME_STATES = Object.freeze({
     BOOT: 'boot',
     MENU: 'menu',
     LEVEL_SELECT: 'level_select',
+    SETTINGS: 'settings',
     PLAYING: 'playing',
     PAUSED: 'paused',
     GAMEOVER: 'gameover',

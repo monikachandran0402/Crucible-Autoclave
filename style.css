@@ -462,14 +462,74 @@ body {
 }
 
 .level-panel {
-    max-width: 560px;
+    max-width: 680px;
 }
 
 .level-grid {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     text-align: left;
+}
+
+@media (max-width: 600px) {
+    .level-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.menu-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.level-badges {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.level-tier {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 5px;
+    border-radius: 3px;
+    border: 1px solid var(--border-subtle);
+}
+
+.tier-easy { color: #4ade80; border-color: rgba(34, 197, 94, 0.45); }
+.tier-normal { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+.tier-medium { color: #fbbf24; border-color: rgba(245, 158, 11, 0.5); }
+.tier-hard { color: #f87171; border-color: rgba(239, 68, 68, 0.55); }
+
+.settings-panel {
+    max-width: 420px;
+    text-align: left;
+}
+
+.setting-item {
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.volume-slider {
+    width: 100%;
+    margin-top: 10px;
+    accent-color: var(--accent-cyan);
+    cursor: pointer;
 }
 
 .level-card {

@@ -42,6 +42,10 @@ export class UIManager {
             }),
             this.events.on('audio:mute', ({ muted }) => {
                 this.hud?.setMuted(muted);
+                this.menus.updateAudioState({ muted });
+            }),
+            this.events.on('audio:volume', ({ volume }) => {
+                this.menus.updateAudioState({ volume, muted: this.game.state.muted });
             }),
             this.events.on('player:interact', ({ fixture, source }) => {
                 const via = source === 'mouse' ? 'CLICK' : 'KEY';
@@ -147,6 +151,13 @@ export class UIManager {
         } else if (mode === GAME_STATES.LEVEL_SELECT) {
             this.menus.renderLevelGrid(this.game.getLevelSelectData());
             this.menus.showScreen('level_select');
+            this.hud?.setVisible(false);
+        } else if (mode === GAME_STATES.SETTINGS) {
+            this.menus.updateAudioState({
+                muted: this.game.state.muted,
+                volume: this.game.audioSystem?.masterVolume ?? 0.7,
+            });
+            this.menus.showScreen('settings');
             this.hud?.setVisible(false);
         } else if (mode === GAME_STATES.PLAYING) {
             this.menus.showScreen(null);
