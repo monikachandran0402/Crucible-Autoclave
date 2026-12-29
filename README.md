@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 12 — Collision System**
+**Phase 13 — HUD Design**
 
-Centralized multi-pass collision solver enforcing solid, non-tunneling interactions between the player, sealed trays, foundry machinery, valve hubs, moving conveyors, and solidified slag hazards.
+Complete industrial HUD displaying autoclave pressure, safe operating bands, live tray sterilization progress bars, objectives checklist, valve activation counters (`X/3` pips), conveyor lane directions (`L1–L3`), and active hazard warnings.
 
 ## Folder Structure
 

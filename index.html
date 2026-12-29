@@ -48,9 +48,13 @@
                         <span class="hud-label">INTEGRITY</span>
                         <span class="hud-value" data-hud="integrity">100%</span>
                     </div>
-                    <div class="hud-stat">
-                        <span class="hud-label">TRAYS</span>
+                    <div class="hud-stat hud-tray-box">
+                        <div class="pressure-header">
+                            <span class="hud-label">TRAYS</span>
+                            <span class="hud-mini" data-hud="tray-status">LOAD</span>
+                        </div>
                         <span class="hud-value hud-accent" data-hud="trays">0/3</span>
+                        <div class="meter-track"><div class="meter-fill meter-tray" data-hud="tray-bar" style="width: 0%"></div></div>
                     </div>
                     <div class="hud-stat hud-valve-box" data-hud="valve-box">
                         <span class="hud-label">VALVES</span>
@@ -91,16 +95,47 @@
                 </div>
 
                 <div class="hud-toast is-hidden" data-hud="toast" role="status" aria-live="polite"></div>
+
+                <!-- Phase 13 Bottom Tactical Dock: Objectives, Conveyor Directions & Hazard Warnings -->
+                <div class="hud-dock">
+                    <div class="hud-panel hud-objectives" aria-label="Mission objectives">
+                        <span class="hud-label">OBJECTIVES</span>
+                        <ul class="objective-list">
+                            <li data-hud="obj-safe"><span class="obj-dot"></span>Keep pressure in safe band (3.5–8.5)</li>
+                            <li data-hud="obj-batch"><span class="obj-dot"></span>Sterilize batch trays (<span data-hud="obj-batch-num">0/3</span>)</li>
+                            <li data-hud="obj-valves"><span class="obj-dot"></span>Manage valves (rev every 3rd)</li>
+                        </ul>
+                    </div>
+
+                    <div class="hud-panel hud-conveyors" aria-label="Conveyor lane directions">
+                        <span class="hud-label">CONVEYORS (1-3)</span>
+                        <div class="lane-pills">
+                            <span class="lane-pill is-fwd" data-hud="lane-intake">L1 ▶ FWD</span>
+                            <span class="lane-pill is-fwd" data-hud="lane-chamber">L2 ▶ FWD</span>
+                            <span class="lane-pill is-fwd" data-hud="lane-discharge">L3 ▶ FWD</span>
+                        </div>
+                    </div>
+
+                    <div class="hud-panel hud-hazards" aria-label="Active hazard warnings">
+                        <span class="hud-label">HAZARDS</span>
+                        <div class="hazard-pills">
+                            <span class="haz-pill is-molten" data-hud="haz-molten">M: 0</span>
+                            <span class="haz-pill is-cooling" data-hud="haz-cooling">C: 0</span>
+                            <span class="haz-pill is-solid" data-hud="haz-solid">S: 0</span>
+                            <span class="haz-pill is-alert is-hidden" data-hud="haz-alert">OK</span>
+                        </div>
+                    </div>
+                </div>
             </header>
 
             <!-- Title / Main Menu Overlay -->
             <section class="overlay" data-screen="menu" aria-label="Main menu">
                 <div class="panel menu-panel">
-                    <p class="eyebrow">PHASE 12 &bull; COLLISION SYSTEM</p>
+                    <p class="eyebrow">PHASE 13 &bull; HUD DESIGN</p>
                     <h1 class="title">Crucible<br /><span>Autoclave</span></h1>
                     <p class="subtitle">
-                        Multi-pass collision solver preventing clipping between player, trays,
-                        machinery, valve hubs, conveyors, and solidified slag hazards.
+                        Complete industrial HUD displaying pressure safe bands, tray sterilization
+                        progress, live objectives, valve counters, conveyor directions, and hazard alerts.
                     </p>
 
                     <div class="menu-actions">

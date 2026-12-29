@@ -20,10 +20,23 @@ export class HudView {
         this.elPressureSafeZone = root.querySelector('[data-hud="pressure-safe-zone"]');
         this.elIntegrity = root.querySelector('[data-hud="integrity"]');
         this.elTrays = root.querySelector('[data-hud="trays"]');
+        this.elTrayStatus = root.querySelector('[data-hud="tray-status"]');
+        this.elTrayBar = root.querySelector('[data-hud="tray-bar"]');
         this.elScore = root.querySelector('[data-hud="score"]');
         this.elValveBox = root.querySelector('[data-hud="valve-box"]');
         this.elValveCount = root.querySelector('[data-hud="valve-count"]');
         this.elValvePips = root.querySelectorAll('[data-hud="valve-pip"]');
+        this.elObjSafe = root.querySelector('[data-hud="obj-safe"]');
+        this.elObjBatch = root.querySelector('[data-hud="obj-batch"]');
+        this.elObjBatchNum = root.querySelector('[data-hud="obj-batch-num"]');
+        this.elObjValves = root.querySelector('[data-hud="obj-valves"]');
+        this.elLaneIntake = root.querySelector('[data-hud="lane-intake"]');
+        this.elLaneChamber = root.querySelector('[data-hud="lane-chamber"]');
+        this.elLaneDischarge = root.querySelector('[data-hud="lane-discharge"]');
+        this.elHazMolten = root.querySelector('[data-hud="haz-molten"]');
+        this.elHazCooling = root.querySelector('[data-hud="haz-cooling"]');
+        this.elHazSolid = root.querySelector('[data-hud="haz-solid"]');
+        this.elHazAlert = root.querySelector('[data-hud="haz-alert"]');
         this.elPhase = root.querySelector('[data-hud="phase"]');
         this.elHealthBar = root.querySelector('[data-hud="health-bar"]');
         this.elStaminaBar = root.querySelector('[data-hud="stamina-bar"]');
@@ -110,6 +123,58 @@ export class HudView {
         }
         if (this.elTrays && state.trays) {
             this.elTrays.textContent = `${state.trays.completed}/${state.trays.total}`;
+            if (this.elTrayStatus) {
+                this.elTrayStatus.textContent =
+                    state.trays.status === 'STERILIZING'
+                        ? `${Math.floor(state.trays.activeProgress ?? 0)}%`
+                        : state.trays.status === 'PAUSED'
+                          ? 'HOLD'
+                          : state.trays.status === 'EXITING'
+                            ? 'EXIT'
+                            : state.trays.status === 'COMPLETE'
+                              ? 'DONE'
+                              : 'LOAD';
+            }
+            if (this.elTrayBar) {
+                const pct = Math.max(0, Math.min(100, state.trays.activeProgress ?? 0));
+                this.elTrayBar.style.width = `${pct.toFixed(1)}%`;
+            }
+        }
+        if (this.elObjSafe && state.autoclave) {
+            this.elObjSafe.classList.toggle('is-done', state.autoclave.pressureZone === 'SAFE');
+        }
+        if (this.elObjBatch && state.trays) {
+            if (this.elObjBatchNum) {
+                this.elObjBatchNum.textContent = `${state.trays.completed}/${state.trays.total}`;
+            }
+            this.elObjBatch.classList.toggle('is-done', state.trays.completed >= state.trays.total);
+        }
+        if (this.elObjValves && state.valves) {
+            this.elObjValves.classList.toggle('is-done', (state.valves.activations ?? 0) > 0);
+        }
+        if (state.conveyors) {
+            updateLanePill(this.elLaneIntake, 'L1', state.conveyors.intake);
+            updateLanePill(this.elLaneChamber, 'L2', state.conveyors.chamber);
+            updateLanePill(this.elLaneDischarge, 'L3', state.conveyors.discharge);
+        }
+        if (state.slag) {
+            if (this.elHazMolten) this.elHazMolten.textContent = `M: ${state.slag.molten}`;
+            if (this.elHazCooling) this.elHazCooling.textContent = `C: ${state.slag.cooling}`;
+            if (this.elHazSolid) this.elHazSolid.textContent = `S: ${state.slag.solidified}`;
+        }
+        if (this.elHazAlert) {
+            const crit = (state.autoclave?.warningLevel ?? 0) >= 2;
+            const rev = Boolean(state.valves?.reversalArmed);
+            const revNow = (state.valves?.reversalFlash ?? 0) > 0;
+            const label = revNow
+                ? 'REVERSAL!'
+                : crit
+                  ? 'PRESSURE!'
+                  : rev
+                    ? 'REV 2/3'
+                    : '';
+            this.elHazAlert.textContent = label || 'OK';
+            this.elHazAlert.classList.toggle('is-hidden', !label);
         }
         if (this.elScore) {
             this.elScore.textContent = String(state.score ?? 0);
@@ -150,6 +215,16 @@ export class HudView {
             }
         }
     }
+}
+
+function updateLanePill(el, tag, laneState) {
+    if (!el) return;
+    const isRev = laneState === 'REVERSE';
+    const isStop = laneState === 'STOPPED';
+    el.textContent = isRev ? `${tag} ◀ REV` : isStop ? `${tag} ■ STOP` : `${tag} ▶ FWD`;
+    el.classList.toggle('is-fwd', !isRev && !isStop);
+    el.classList.toggle('is-rev', isRev);
+    el.classList.toggle('is-stop', isStop);
 }
 
 function formatTime(seconds) {

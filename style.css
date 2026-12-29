@@ -294,7 +294,7 @@ body {
 
 .hud-toast {
     position: fixed;
-    bottom: 24px;
+    bottom: 92px;
     left: 50%;
     transform: translateX(-50%);
     padding: 9px 16px;
@@ -309,6 +309,138 @@ body {
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
     pointer-events: none;
     z-index: 20;
+}
+
+/* Phase 13 Tray Progress & Bottom Tactical Dock
+   -------------------------------------------------------------------------- */
+.hud-tray-box {
+    min-width: 106px;
+}
+
+.hud-mini {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--accent-cyan);
+}
+
+.meter-tray {
+    background: linear-gradient(90deg, #0284c7, #4ade80);
+}
+
+.hud-dock {
+    position: fixed;
+    left: 20px;
+    right: 20px;
+    bottom: 14px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    pointer-events: none;
+    z-index: 15;
+}
+
+.hud-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 12px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    backdrop-filter: blur(8px);
+}
+
+.objective-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+.objective-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.objective-list li.is-done {
+    color: #4ade80;
+}
+
+.obj-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.45);
+    flex-shrink: 0;
+}
+
+.objective-list li.is-done .obj-dot {
+    background: #4ade80;
+    box-shadow: 0 0 6px rgba(74, 222, 128, 0.65);
+}
+
+.lane-pills,
+.hazard-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lane-pill,
+.haz-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 3px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(15, 23, 42, 0.72);
+    color: var(--text-primary);
+}
+
+.lane-pill.is-fwd {
+    color: #4ade80;
+    border-color: rgba(34, 197, 94, 0.45);
+}
+
+.lane-pill.is-rev {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.5);
+}
+
+.lane-pill.is-stop {
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.5);
+}
+
+.haz-pill.is-molten {
+    color: #fef08a;
+    border-color: rgba(239, 68, 68, 0.5);
+}
+
+.haz-pill.is-cooling {
+    color: #fdba74;
+    border-color: rgba(245, 158, 11, 0.45);
+}
+
+.haz-pill.is-solid {
+    color: #cbd5e1;
+    border-color: rgba(148, 163, 184, 0.4);
+}
+
+.haz-pill.is-alert {
+    color: #fee2e2;
+    background: rgba(127, 29, 29, 0.85);
+    border-color: #f87171;
 }
 
 /* Full-screen Overlays & Panels
