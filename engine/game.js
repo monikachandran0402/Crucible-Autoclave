@@ -19,6 +19,7 @@ import { ValveSystem } from '../systems/valveSystem.js';
 import { ConveyorSystem } from '../systems/conveyorSystem.js';
 import { TraySystem } from '../systems/traySystem.js';
 import { SlagSystem } from '../systems/slagSystem.js';
+import { CollisionSystem } from '../systems/collisionSystem.js';
 import { UIManager } from '../ui/uiManager.js';
 
 /**
@@ -58,6 +59,7 @@ export class Game {
         this.autoclaveSystem = new AutoclaveSystem();
         this.traySystem = new TraySystem();
         this.slagSystem = new SlagSystem();
+        this.collisionSystem = new CollisionSystem();
         this.audioSystem = new AudioSystem(this.assets);
 
         this.systems
@@ -69,6 +71,7 @@ export class Game {
             .register('autoclave', this.autoclaveSystem)
             .register('trays', this.traySystem)
             .register('slag', this.slagSystem)
+            .register('collision', this.collisionSystem)
             .register('audio', this.audioSystem);
 
         this.ui = new UIManager(uiRoot, this.events, this);

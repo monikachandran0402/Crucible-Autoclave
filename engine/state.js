@@ -41,6 +41,9 @@ export function createInitialState() {
             reversalFlash: 0,
             reversalCount: 0,
         },
+        collision: {
+            contacts: 0,
+        },
         slag: {
             active: 0,
             molten: 0,

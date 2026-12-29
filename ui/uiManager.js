@@ -99,6 +99,9 @@ export class UIManager {
             }),
             this.events.on('slag:cleared', () => {
                 this.hud?.showToast('Solidified slag cleared! +50', 1.6);
+            }),
+            this.events.on('collision:trayBlocked', ({ tray }) => {
+                this.hud?.showToast(`${tray.label} blocked by solidified slag — clear it!`, 2.0);
             })
         );
 

@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 11 — Slag Hazards**
+**Phase 12 — Collision System**
 
-Dynamic molten, cooling, and solidified slag hazards inside marked dangerous conveyor drop zones, complete with burn damage, knockback/spark collisions, solid basalt pushouts, and interactive clearing.
+Centralized multi-pass collision solver enforcing solid, non-tunneling interactions between the player, sealed trays, foundry machinery, valve hubs, moving conveyors, and solidified slag hazards.
 
 ## Folder Structure
 
@@ -42,6 +42,7 @@ Crucible Autoclave/
 │   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation
 │   ├── traySystem.js          # Moving tray sterilization, duration timers & safe gating
 │   ├── slagSystem.js          # Molten / cooling / solidified slag hazards & danger zones
+│   ├── collisionSystem.js     # Multi-pass solver for player, trays, machinery & slag
 │   └── audioSystem.js         # SFX playback, mute & master volume controller
 └── ui/                        # DOM-based HUD and overlay screens
     ├── uiManager.js           # Coordinates UI state transitions via EventBus
