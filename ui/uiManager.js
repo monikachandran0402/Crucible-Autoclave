@@ -42,6 +42,18 @@ export class UIManager {
             }),
             this.events.on('player:outOfRange', ({ fixture }) => {
                 this.hud?.showToast(`Move closer to ${fixture.label} to interact`, 1.8);
+            }),
+            this.events.on('valve:activated', ({ valve, pressureRelief, tempRelief }) => {
+                this.hud?.showToast(
+                    `${valve.label} VENTING — -${pressureRelief.toFixed(1)} atm / -${tempRelief} °C`,
+                    2.1
+                );
+            }),
+            this.events.on('valve:cooldown', ({ valve }) => {
+                this.hud?.showToast(
+                    `${valve.label} cooling (${valve.cooldownTimer.toFixed(1)}s left)`,
+                    1.5
+                );
             })
         );
 

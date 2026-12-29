@@ -15,6 +15,7 @@ import { PhysicsSystem } from '../systems/physicsSystem.js';
 import { AutoclaveSystem } from '../systems/autoclaveSystem.js';
 import { AudioSystem } from '../systems/audioSystem.js';
 import { PlayerSystem } from '../systems/playerSystem.js';
+import { ValveSystem } from '../systems/valveSystem.js';
 import { UIManager } from '../ui/uiManager.js';
 
 /**
@@ -49,6 +50,7 @@ export class Game {
         this.entitySystem = new EntitySystem();
         this.physicsSystem = new PhysicsSystem();
         this.playerSystem = new PlayerSystem();
+        this.valveSystem = new ValveSystem();
         this.autoclaveSystem = new AutoclaveSystem();
         this.audioSystem = new AudioSystem(this.assets);
 
@@ -56,6 +58,7 @@ export class Game {
             .register('entities', this.entitySystem)
             .register('physics', this.physicsSystem)
             .register('player', this.playerSystem)
+            .register('valves', this.valveSystem)
             .register('autoclave', this.autoclaveSystem)
             .register('audio', this.audioSystem);
 

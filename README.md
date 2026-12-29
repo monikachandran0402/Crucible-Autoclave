@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 04 — Player System**
+**Phase 05 — Steam Valves**
 
-Interactive 2D foundry featuring a playable Foundry Operator with damped 8-way movement, steam-boost dash, solid AABB/circle collision boundaries, keyboard & mouse interactions, and proximity-based diegetic prompts.
+Interactive foundry steam valve system with smooth rotating handwheels, live chamber pressure & temperature relief, cooldown rings, pressurized steam jets, and keyboard/mouse proximity feedback.
 
 ## Folder Structure
 
@@ -37,7 +37,8 @@ Crucible Autoclave/
 │   ├── entitySystem.js        # Runtime entity storage & update/render dispatch
 │   ├── physicsSystem.js       # Velocity integration & bounds clamping foundation
 │   ├── playerSystem.js        # Operator movement, collisions, dash & proximity prompts
-│   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation stub
+│   ├── valveSystem.js         # Rotatable steam valves, pressure relief & cooldowns
+│   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation
 │   └── audioSystem.js         # SFX playback, mute & master volume controller
 └── ui/                        # DOM-based HUD and overlay screens
     ├── uiManager.js           # Coordinates UI state transitions via EventBus

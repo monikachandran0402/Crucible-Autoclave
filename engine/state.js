@@ -30,6 +30,11 @@ export function createInitialState() {
             speed: 0,
             nearbyFixture: null,
         },
+        valves: {
+            ready: 4,
+            total: 4,
+            venting: false,
+        },
         autoclave: {
             temperature: 22,    // °C
             targetTemp: 180,    // °C
