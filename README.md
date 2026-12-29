@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 01 — Project Setup**
+**Phase 02 — Game Engine**
 
-Modular HTML5, CSS, and vanilla JavaScript (ES Modules) foundation for **Crucible Autoclave**.
+Responsive HTML5 Canvas game engine with a fixed-timestep game loop, clamped delta time, smooth tween/spring animations, camera parallax & shake, offscreen backdrop caching, and a layered rendering pipeline.
 
 ## Folder Structure
 
@@ -14,11 +14,13 @@ Crucible Autoclave/
 ├── engine/                    # Core reusable game engine
 │   ├── config.js              # Global constants, resolution, palette, key bindings, states
 │   ├── events.js              # Pub/sub EventBus for decoupled communication
-│   ├── loop.js                # Fixed-timestep requestAnimationFrame loop + FPS counter
-│   ├── renderer.js            # DPR-aware Canvas 2D renderer with virtual 1280x720 scaling
+│   ├── loop.js                # Fixed-timestep loop, delta time, spiral-of-death guard, FPS graph
+│   ├── animation.js           # Easing curves, damp/lerp helpers, AnimationManager & Spring
+│   ├── camera.js              # Damped pointer parallax, smooth zoom & trauma screen shake
+│   ├── renderer.js            # ResizeObserver + DPR-aware layered Canvas 2D renderer
 │   ├── input.js               # Unified keyboard & pointer input manager
 │   ├── assets.js              # Image, audio, and JSON asset preloader/cache
-│   ├── state.js               # Runtime session & autoclave telemetry state factory
+│   ├── state.js               # Runtime session, visual animation & autoclave telemetry state
 │   └── game.js                # Main Game orchestrator
 ├── assets/                    # Static media & data assets
 │   ├── images/                # Backgrounds, UI artwork, decals

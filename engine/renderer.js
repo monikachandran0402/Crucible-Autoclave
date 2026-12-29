@@ -1,8 +1,12 @@
 import { CONFIG } from './config.js';
+import { clamp } from './animation.js';
 
 /**
- * Canvas 2D renderer with DPR-aware sizing, aspect-ratio letterboxing,
- * and a virtual coordinate space (1280x720).
+ * Responsive Canvas 2D renderer with:
+ * - ResizeObserver & DPR-aware backing buffer
+ * - Aspect-ratio letterboxing into a virtual 1280x720 coordinate space
+ * - Offscreen-cached background grid for consistent high-refresh performance
+ * - Multi-layer drawing pipeline (background, chamber, particles, post, debug)
  */
 export class Renderer {
     /**
@@ -10,10 +14,11 @@ export class Renderer {
      */
     constructor(canvas) {
         this.canvas = canvas;
-        this.ctx = canvas.getContext('2d');
+        this.ctx = canvas.getContext('2d', { alpha: false });
         this.width = CONFIG.CANVAS_WIDTH;
         this.height = CONFIG.CANVAS_HEIGHT;
 
+        this._dpr = 1;
         this._viewport = {
             scale: 1,
             offsetX: 0,
@@ -22,13 +27,33 @@ export class Renderer {
             cssHeight: 0,
         };
 
+        this._backdropCache = null;
+        this._buildBackdropCache();
+
         this._handleResize = this.resize.bind(this);
         window.addEventListener('resize', this._handleResize);
+        window.addEventListener('orientationchange', this._handleResize);
+
+        if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+            this._resizeObserver = new ResizeObserver(() => this.resize());
+            this._resizeObserver.observe(this.canvas.parentElement);
+        } else {
+            this._resizeObserver = null;
+        }
+
         this.resize();
+    }
+
+    get viewport() {
+        return { ...this._viewport, dpr: this._dpr };
     }
 
     destroy() {
         window.removeEventListener('resize', this._handleResize);
+        window.removeEventListener('orientationchange', this._handleResize);
+        this._resizeObserver?.disconnect();
+        this._resizeObserver = null;
+        this._backdropCache = null;
     }
 
     resize() {
@@ -37,12 +62,19 @@ export class Renderer {
             height: window.innerHeight,
         };
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.MAX_DPR);
         const cssWidth = Math.max(1, Math.floor(rect.width));
         const cssHeight = Math.max(1, Math.floor(rect.height));
 
-        this.canvas.width = Math.floor(cssWidth * dpr);
-        this.canvas.height = Math.floor(cssHeight * dpr);
+        const backingWidth = Math.max(1, Math.floor(cssWidth * dpr));
+        const backingHeight = Math.max(1, Math.floor(cssHeight * dpr));
+
+        // Only mutate canvas backing store when dimensions or DPR actually change
+        if (this.canvas.width !== backingWidth || this.canvas.height !== backingHeight) {
+            this.canvas.width = backingWidth;
+            this.canvas.height = backingHeight;
+        }
+
         this.canvas.style.width = `${cssWidth}px`;
         this.canvas.style.height = `${cssHeight}px`;
 
@@ -55,6 +87,12 @@ export class Renderer {
 
         this._dpr = dpr;
         this._viewport = { scale, offsetX, offsetY, cssWidth, cssHeight };
+
+        // Ensure crisp image smoothing defaults
+        if (this.ctx) {
+            this.ctx.imageSmoothingEnabled = true;
+            this.ctx.imageSmoothingQuality = 'high';
+        }
     }
 
     /**
@@ -70,6 +108,62 @@ export class Renderer {
             x: (localX - this._viewport.offsetX) / this._viewport.scale,
             y: (localY - this._viewport.offsetY) / this._viewport.scale,
         };
+    }
+
+    /**
+     * Pre-renders the static radial chamber gradient and blueprint grid
+     * into an offscreen canvas to avoid re-stroking lines every frame.
+     */
+    _buildBackdropCache() {
+        const cache = document.createElement('canvas');
+        cache.width = this.width;
+        cache.height = this.height;
+        const c = cache.getContext('2d');
+        if (!c) return;
+
+        const bg = c.createRadialGradient(
+            this.width * 0.5,
+            this.height * 0.48,
+            60,
+            this.width * 0.5,
+            this.height * 0.5,
+            this.width * 0.68
+        );
+        bg.addColorStop(0, '#181e29');
+        bg.addColorStop(0.52, '#0e1219');
+        bg.addColorStop(1, CONFIG.COLORS.bgDeep);
+        c.fillStyle = bg;
+        c.fillRect(0, 0, this.width, this.height);
+
+        const minor = 32;
+        const major = 128;
+
+        c.lineWidth = 1;
+        c.strokeStyle = CONFIG.COLORS.gridMinor;
+        c.beginPath();
+        for (let x = 0; x <= this.width; x += minor) {
+            c.moveTo(x + 0.5, 0);
+            c.lineTo(x + 0.5, this.height);
+        }
+        for (let y = 0; y <= this.height; y += minor) {
+            c.moveTo(0, y + 0.5);
+            c.lineTo(this.width, y + 0.5);
+        }
+        c.stroke();
+
+        c.strokeStyle = CONFIG.COLORS.gridMajor;
+        c.beginPath();
+        for (let x = 0; x <= this.width; x += major) {
+            c.moveTo(x + 0.5, 0);
+            c.lineTo(x + 0.5, this.height);
+        }
+        for (let y = 0; y <= this.height; y += major) {
+            c.moveTo(0, y + 0.5);
+            c.lineTo(this.width, y + 0.5);
+        }
+        c.stroke();
+
+        this._backdropCache = cache;
     }
 
     beginFrame() {
@@ -90,20 +184,26 @@ export class Renderer {
         ctx.rect(0, 0, this.width, this.height);
         ctx.clip();
 
-        // Chamber background gradient
-        const bg = ctx.createRadialGradient(
-            this.width * 0.5,
-            this.height * 0.48,
-            60,
-            this.width * 0.5,
-            this.height * 0.5,
-            this.width * 0.65
-        );
-        bg.addColorStop(0, '#171c26');
-        bg.addColorStop(0.55, '#0e1219');
-        bg.addColorStop(1, CONFIG.COLORS.bgDeep);
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, this.width, this.height);
+        // Draw cached backdrop + grid in a single blit
+        if (this._backdropCache) {
+            ctx.drawImage(this._backdropCache, 0, 0);
+        } else {
+            ctx.fillStyle = CONFIG.COLORS.bgDeep;
+            ctx.fillRect(0, 0, this.width, this.height);
+        }
+    }
+
+    /**
+     * Pushes a camera transform layer onto the canvas stack.
+     * @param {import('./camera.js').Camera} camera
+     */
+    beginCamera(camera) {
+        this.ctx.save();
+        camera.apply(this.ctx);
+    }
+
+    endCamera() {
+        this.ctx.restore();
     }
 
     endFrame() {
@@ -111,57 +211,32 @@ export class Renderer {
     }
 
     /**
-     * Renders the technical blueprint grid behind chamber elements.
+     * Optional dynamic blueprint grid accent helper kept for backwards compatibility.
      */
     drawBlueprintGrid() {
-        const { ctx, width, height } = this;
-        const minor = 32;
-        const major = 128;
-
-        ctx.save();
-        ctx.lineWidth = 1;
-
-        ctx.strokeStyle = CONFIG.COLORS.gridMinor;
-        ctx.beginPath();
-        for (let x = 0; x <= width; x += minor) {
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, height);
-        }
-        for (let y = 0; y <= height; y += minor) {
-            ctx.moveTo(0, y);
-            ctx.lineTo(width, y);
-        }
-        ctx.stroke();
-
-        ctx.strokeStyle = CONFIG.COLORS.gridMajor;
-        ctx.beginPath();
-        for (let x = 0; x <= width; x += major) {
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, height);
-        }
-        for (let y = 0; y <= height; y += major) {
-            ctx.moveTo(0, y);
-            ctx.lineTo(width, y);
-        }
-        ctx.stroke();
-        ctx.restore();
+        // Static grid is already blitted from _backdropCache inside beginFrame().
     }
 
     /**
-     * Renders the starter Crucible Autoclave chamber schematic so Phase 01
-     * provides clear visual feedback that the engine loop & renderer are live.
+     * Renders the animated Crucible Autoclave chamber schematic with smooth
+     * entrance easing, thermal scan sweep, vernier ring ticks, and pulse waves.
      * @param {Object} state
      * @param {number} timeSec
      * @param {Object | null} level
+     * @param {Array<Object>} [ripples]
      */
-    drawChamberPreview(state, timeSec, level) {
+    drawChamberPreview(state, timeSec, level, ripples = []) {
         const { ctx, width, height } = this;
         const cx = width * 0.5;
         const cy = height * 0.5;
-        const radius = level?.chamber?.radius ?? 190;
-        const pulse = 0.5 + 0.5 * Math.sin(timeSec * 2.1);
+        const reveal = clamp(state.visuals?.chamberReveal ?? 1, 0, 1);
+        const pulseImpulse = clamp(state.visuals?.corePulse ?? 0, 0, 1);
+        const baseRadius = level?.chamber?.radius ?? 190;
+        const radius = baseRadius * (0.76 + 0.24 * reveal);
+        const breathe = 0.5 + 0.5 * Math.sin(timeSec * 2.1);
 
         ctx.save();
+        ctx.globalAlpha = 0.2 + 0.8 * reveal;
 
         // Outer structural containment frame
         const pad = 44;
@@ -192,17 +267,35 @@ export class Renderer {
         ctx.lineTo(pad, height - pad - corner);
         ctx.stroke();
 
-        // Soft thermal core glow
-        const coreGlow = ctx.createRadialGradient(cx, cy, 12, cx, cy, radius * 1.15);
-        const heatRatio = Math.min(1, Math.max(0, (state.autoclave.temperature - 20) / 1000));
-        const glowAlpha = 0.14 + pulse * 0.08 + heatRatio * 0.18;
+        // Soft thermal core glow reactive to temperature + pulse impulse
+        const glowRadius = radius * (1.18 + pulseImpulse * 0.28);
+        const coreGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, glowRadius);
+        const heatRatio = clamp((state.autoclave.temperature - 20) / 1000, 0, 1);
+        const glowAlpha = clamp(
+            0.14 + breathe * 0.08 + heatRatio * 0.18 + pulseImpulse * 0.22,
+            0,
+            0.65
+        );
         coreGlow.addColorStop(0, `rgba(245, 158, 11, ${glowAlpha.toFixed(3)})`);
-        coreGlow.addColorStop(0.55, `rgba(239, 91, 37, ${(glowAlpha * 0.45).toFixed(3)})`);
+        coreGlow.addColorStop(0.5, `rgba(239, 91, 37, ${(glowAlpha * 0.48).toFixed(3)})`);
         coreGlow.addColorStop(1, 'rgba(239, 91, 37, 0)');
         ctx.fillStyle = coreGlow;
         ctx.beginPath();
-        ctx.arc(cx, cy, radius * 1.15, 0, Math.PI * 2);
+        ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
         ctx.fill();
+
+        // Expanding impulse shockwave ripples
+        for (const ripple of ripples) {
+            const alpha = (1 - ripple.progress) * 0.55;
+            ctx.strokeStyle =
+                ripple.color === 'cyan'
+                    ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
+                    : `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = Math.max(1, 3 * (1 - ripple.progress));
+            ctx.beginPath();
+            ctx.arc(ripple.x, ripple.y, ripple.radius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
 
         // Outer autoclave vessel ring
         ctx.strokeStyle = CONFIG.COLORS.steel;
@@ -211,30 +304,82 @@ export class Renderer {
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Rotating calibration dashed ring
+        // Subtle metallic bevel highlight on vessel ring
+        ctx.strokeStyle = 'rgba(230, 237, 247, 0.12)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 4.5, -Math.PI * 0.85, -Math.PI * 0.15);
+        ctx.stroke();
+
+        // Rotating vernier calibration ticks
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.rotate(timeSec * 0.12);
+        ctx.rotate(timeSec * 0.06);
+        const tickCount = 48;
+        ctx.strokeStyle = 'rgba(142, 157, 179, 0.35)';
+        for (let i = 0; i < tickCount; i += 1) {
+            const angle = (Math.PI * 2 * i) / tickCount;
+            const isMajor = i % 6 === 0;
+            const inner = radius + 12;
+            const outer = radius + (isMajor ? 22 : 17);
+            ctx.lineWidth = isMajor ? 2 : 1;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+            ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // Rotating cyan dashed tracking ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-timeSec * 0.14);
         ctx.setLineDash([12, 10]);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(0, 0, radius + 22, 0, Math.PI * 2);
+        ctx.arc(0, 0, radius + 30, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Smooth thermal radar scan sweep arc
+        const scanAngle = state.visuals?.scanAngle ?? timeSec * 0.9;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius - 24, scanAngle, scanAngle + 0.85);
         ctx.stroke();
         ctx.restore();
 
         // Inner vessel pressure ring
-        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.45 + pulse * 0.35).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.42 + breathe * 0.32 + pulseImpulse * 0.25).toFixed(3)})`;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(cx, cy, radius - 24, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Crucible inner hex core
-        const hexRadius = 56 + pulse * 3;
+        // Segmented pressure arc indicator around inner ring
+        const pressureRatio = clamp(
+            state.autoclave.pressure / (state.autoclave.maxPressure || 12),
+            0.08,
+            1
+        );
+        const startArc = Math.PI * 0.75;
+        const maxSweep = Math.PI * 1.5;
+        ctx.strokeStyle = CONFIG.COLORS.amber;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius - 42, startArc, startArc + maxSweep * pressureRatio);
+        ctx.stroke();
+
+        // Crucible inner hex core with smooth pulse scale
+        const hexRadius = 56 + breathe * 3 + pulseImpulse * 14;
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.rotate(-timeSec * 0.08);
+        ctx.rotate(-timeSec * 0.1 - pulseImpulse * 0.15);
         ctx.beginPath();
         for (let i = 0; i < 6; i += 1) {
             const angle = (Math.PI / 3) * i - Math.PI / 6;
@@ -244,10 +389,23 @@ export class Renderer {
             else ctx.lineTo(px, py);
         }
         ctx.closePath();
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.1)';
+        ctx.fillStyle = `rgba(245, 158, 11, ${(0.1 + pulseImpulse * 0.18).toFixed(3)})`;
         ctx.fill();
         ctx.strokeStyle = CONFIG.COLORS.amber;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Inner counter-rotating containment diamond
+        ctx.rotate(timeSec * 0.35);
+        const innerR = 22 + breathe * 1.5 + pulseImpulse * 5;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -innerR);
+        ctx.lineTo(innerR, 0);
+        ctx.lineTo(0, innerR);
+        ctx.lineTo(-innerR, 0);
+        ctx.closePath();
         ctx.stroke();
         ctx.restore();
 
@@ -255,52 +413,186 @@ export class Renderer {
         ctx.strokeStyle = 'rgba(123, 140, 163, 0.18)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(cx - radius - 60, cy);
-        ctx.lineTo(cx + radius + 60, cy);
-        ctx.moveTo(cx, cy - radius - 60);
-        ctx.lineTo(cx, cy + radius + 60);
+        ctx.moveTo(cx - radius - 64, cy);
+        ctx.lineTo(cx + radius + 64, cy);
+        ctx.moveTo(cx, cy - radius - 64);
+        ctx.lineTo(cx, cy + radius + 64);
         ctx.stroke();
 
-        // Technical centerline readout inside the vessel
+        // Technical centerline readout below the vessel
         ctx.fillStyle = CONFIG.COLORS.textMuted;
         ctx.font = '600 12px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const statusLabel = level ? level.name.toUpperCase() : 'CHAMBER STANDBY';
-        ctx.fillText(statusLabel, cx, cy + radius + 48);
+        ctx.fillText(statusLabel, cx, cy + radius + 54);
 
         ctx.restore();
     }
 
     /**
-     * Draws an optional developer debug overlay toggled via ` or F3.
+     * Renders smoothly drifting thermal motes & steam wisps driven by delta time.
+     * @param {Array<Object>} particles
      */
-    drawDebugOverlay({ fps, mode, pointer, entityCount, levelId }) {
+    drawAmbientParticles(particles) {
+        if (!particles || particles.length === 0) return;
         const { ctx } = this;
+        ctx.save();
+
+        for (const p of particles) {
+            const lifeRatio = clamp(p.life / p.maxLife, 0, 1);
+            // Smooth fade-in and fade-out envelope
+            const alpha = Math.sin(lifeRatio * Math.PI) * p.maxAlpha;
+            if (alpha <= 0.01) continue;
+
+            ctx.fillStyle =
+                p.kind === 'steam'
+                    ? `rgba(148, 210, 255, ${alpha.toFixed(3)})`
+                    : `rgba(245, 165, 36, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    /**
+     * Draws a crisp pointer calibration reticle when the cursor is inside the viewport.
+     * @param {{ x: number, y: number, inside: boolean, isDown: boolean }} pointer
+     */
+    drawPointerReticle(pointer) {
+        if (!pointer?.inside) return;
+        const { ctx } = this;
+        const r = pointer.isDown ? 10 : 14;
+
+        ctx.save();
+        ctx.translate(pointer.x, pointer.y);
+        ctx.strokeStyle = pointer.isDown
+            ? 'rgba(245, 158, 11, 0.85)'
+            : 'rgba(56, 189, 248, 0.5)';
+        ctx.lineWidth = 1.5;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-r - 5, 0);
+        ctx.lineTo(-r + 4, 0);
+        ctx.moveTo(r - 4, 0);
+        ctx.lineTo(r + 5, 0);
+        ctx.moveTo(0, -r - 5);
+        ctx.lineTo(0, -r + 4);
+        ctx.moveTo(0, r - 4);
+        ctx.lineTo(0, r + 5);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    /**
+     * Applies a subtle radial vignette around the logical playfield edges.
+     */
+    drawVignette() {
+        const { ctx, width, height } = this;
+        const vig = ctx.createRadialGradient(
+            width * 0.5,
+            height * 0.5,
+            width * 0.28,
+            width * 0.5,
+            height * 0.5,
+            width * 0.66
+        );
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(3, 5, 9, 0.52)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    /**
+     * Draws an optional developer debug overlay (toggled via ` or F3)
+     * with delta-time telemetry and a live frame-time sparkline graph.
+     */
+    drawDebugOverlay({
+        fps,
+        frameTimeMs,
+        deltaMs,
+        alpha,
+        droppedSteps,
+        mode,
+        pointer,
+        entityCount,
+        tweenCount,
+        levelId,
+        frameHistory,
+    }) {
+        const { ctx, _viewport, _dpr } = this;
         const x = 60;
-        const y = 60;
+        const y = 78;
+        const panelW = 248;
         const lines = [
-            `FPS: ${fps}`,
+            `FPS: ${fps}  (${frameTimeMs.toFixed(1)} ms)`,
+            `DT: ${deltaMs.toFixed(2)} ms  α: ${alpha.toFixed(2)}`,
+            `DROPPED: ${droppedSteps}  TWEENS: ${tweenCount}`,
+            `VIEW: ${_viewport.cssWidth}×${_viewport.cssHeight} @${_dpr.toFixed(1)}x`,
+            `SCALE: ${_viewport.scale.toFixed(3)}`,
             `STATE: ${mode}`,
             `LEVEL: ${levelId ?? 'none'}`,
             `ENTITIES: ${entityCount}`,
             `POINTER: ${Math.round(pointer.x)}, ${Math.round(pointer.y)}`,
         ];
 
+        const graphH = 38;
+        const panelH = lines.length * 16 + 22 + graphH + 8;
+
         ctx.save();
-        ctx.fillStyle = 'rgba(9, 11, 15, 0.8)';
+        ctx.fillStyle = 'rgba(9, 11, 15, 0.86)';
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
         ctx.lineWidth = 1;
-        ctx.fillRect(x, y, 210, lines.length * 18 + 16);
-        ctx.strokeRect(x, y, 210, lines.length * 18 + 16);
+        ctx.fillRect(x, y, panelW, panelH);
+        ctx.strokeRect(x, y, panelW, panelH);
 
         ctx.fillStyle = CONFIG.COLORS.cyan;
-        ctx.font = '12px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+        ctx.font = '11px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         lines.forEach((line, idx) => {
-            ctx.fillText(line, x + 10, y + 9 + idx * 18);
+            ctx.fillText(line, x + 10, y + 10 + idx * 16);
         });
+
+        // Frame-time sparkline graph (0..33.3ms target band)
+        if (Array.isArray(frameHistory) && frameHistory.length > 1) {
+            const gx = x + 10;
+            const gy = y + lines.length * 16 + 16;
+            const gw = panelW - 20;
+
+            ctx.fillStyle = 'rgba(15, 23, 36, 0.9)';
+            ctx.fillRect(gx, gy, gw, graphH);
+
+            // 16.67ms (60 FPS) reference line
+            const targetY = gy + graphH - (16.67 / 33.33) * graphH;
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(gx, targetY);
+            ctx.lineTo(gx + gw, targetY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = CONFIG.COLORS.cyan;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            const maxMs = 33.33;
+            for (let i = 0; i < frameHistory.length; i += 1) {
+                const px = gx + (i / (frameHistory.length - 1)) * gw;
+                const norm = clamp(frameHistory[i] / maxMs, 0, 1);
+                const py = gy + graphH - norm * graphH;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+        }
+
         ctx.restore();
     }
 }

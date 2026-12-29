@@ -3,16 +3,23 @@
  */
 export const CONFIG = Object.freeze({
     TITLE: 'Crucible Autoclave',
-    VERSION: '0.1.0',
-    PHASE: 'PHASE 01',
+    VERSION: '0.2.0',
+    PHASE: 'PHASE 02',
 
     // Virtual logical resolution (aspect ratio 16:9)
     CANVAS_WIDTH: 1280,
     CANVAS_HEIGHT: 720,
 
     // Fixed-timestep simulation settings
+    TARGET_FPS: 60,
     FIXED_STEP_MS: 1000 / 60,
     MAX_FRAME_DELTA_MS: 100,
+    MAX_FIXED_STEPS_PER_FRAME: 5,
+    MAX_DPR: 2,
+
+    // Visual & animation tuning
+    AMBIENT_PARTICLE_COUNT: 42,
+    DEBUG_HISTORY_SIZE: 60,
 
     // Visual palette (synced with style.css custom properties)
     COLORS: Object.freeze({

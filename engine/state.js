@@ -9,9 +9,16 @@ export function createInitialState() {
         debug: false,
         elapsedTime: 0,
         sessionTime: 0,
+        renderTime: 0,
         score: 0,
         currentLevelId: null,
         muted: false,
+        visuals: {
+            chamberReveal: 0,   // 0..1 eased entrance animation
+            corePulse: 0,       // 0..1 reactive energy impulse
+            scanAngle: 0,       // radians
+            ambientHeat: 0.25,  // smoothed glow intensity
+        },
         autoclave: {
             temperature: 22,    // °C
             targetTemp: 180,    // °C
