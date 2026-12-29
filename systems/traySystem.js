@@ -1,10 +1,14 @@
-import { clamp } from '../engine/animation.js';
+import { clamp, damp } from '../engine/animation.js';
 
 /**
- * Functional Autoclave Tray Progression System.
- * Manages sealed industrial trays inside the central Crucible Autoclave.
- * Active trays progress ONLY when vessel pressure remains inside the
- * safe operating band (pressureZone === 'SAFE').
+ * Functional Autoclave Tray Sterilization System (Phase 08).
+ *
+ * Lifecycle per sealed tray:
+ *   QUEUED → ENTERING (slides in from left conveyor)
+ *          → STERILIZING (advances elapsed/duration ONLY when pressure === 'SAFE')
+ *          ⇄ PAUSED (freezes progress & elapsed timer when pressure is unsafe)
+ *          → EXITING (glides out toward right conveyor)
+ *          → COMPLETE
  */
 export class TraySystem {
     constructor() {
@@ -15,6 +19,12 @@ export class TraySystem {
         this._time = 0;
         this._wasPausedByPressure = false;
         this._batchResetTimer = 0;
+
+        // Spatial coordinates for physical tray movement across the vessel rack
+        this._entryX = 430;
+        this._slotXs = [556, 640, 724];
+        this._exitX = 850;
+        this._rackY = 448;
     }
 
     init(game) {
@@ -36,18 +46,28 @@ export class TraySystem {
 
     _buildBatch(level) {
         const count = level?.trayCount ?? 3;
-        const baseRate = level?.trayCureRate ?? 14; // % per second when pressure is SAFE
+        const baseDuration = level?.trayDuration ?? 6.5; // seconds required to sterilize
         this.trays = [];
+
         for (let i = 0; i < count; i += 1) {
+            const targetX = this._slotXs[i] ?? 556 + i * 84;
+            const duration = Number((baseDuration + i * 1.1).toFixed(1));
             this.trays.push({
                 id: `tray-${this.batch}-${i + 1}`,
                 label: `TRAY 0${i + 1}`,
-                progress: 0, // 0..100
-                cureRate: baseRate - i * 1.2, // slightly longer cure for deeper trays
-                status: i === 0 ? 'CURING' : 'QUEUED', // QUEUED | CURING | PAUSED | COMPLETE
+                x: this._entryX - i * 96, // staggered on left intake line
+                targetX,
+                y: this._rackY,
+                progress: 0,     // 0..100 %
+                elapsed: 0,      // seconds spent sterilizing in SAFE pressure
+                duration,        // total required processing duration (seconds)
+                remaining: duration,
+                status: i === 0 ? 'ENTERING' : 'QUEUED', // QUEUED | ENTERING | STERILIZING | PAUSED | EXITING | COMPLETE
+                completedAt: null,
                 flash: 0,
             });
         }
+
         this.activeIndex = 0;
         this._wasPausedByPressure = false;
         this._batchResetTimer = 0;
@@ -68,12 +88,22 @@ export class TraySystem {
         const vessel = game.state.autoclave;
         const isSafe = vessel.pressureZone === 'SAFE';
 
-        // Decay completion flashes
+        // 1. Decay flashes & smoothly glide any EXITING trays out to the right conveyor
         for (const tray of this.trays) {
             if (tray.flash > 0) tray.flash = Math.max(0, tray.flash - dt);
+
+            if (tray.status === 'EXITING') {
+                tray.x = damp(tray.x, this._exitX, 4.8, dt);
+                if (Math.abs(tray.x - this._exitX) < 3) {
+                    tray.x = this._exitX;
+                    tray.status = 'COMPLETE';
+                    tray.completedAt = this._time;
+                    game.events?.emit('tray:exited', { tray });
+                }
+            }
         }
 
-        // Advance to a fresh batch briefly after all sealed trays complete
+        // 2. Roll out the next batch after all trays finish exiting
         if (this._batchResetTimer > 0) {
             this._batchResetTimer -= dt;
             if (this._batchResetTimer <= 0) {
@@ -85,41 +115,77 @@ export class TraySystem {
             return;
         }
 
+        // 3. Gently queue waiting trays closer to the intake lip
+        for (let i = this.activeIndex + 1; i < this.trays.length; i += 1) {
+            const qt = this.trays[i];
+            if (qt.status === 'QUEUED') {
+                const queueGoalX = this._entryX - (i - this.activeIndex - 1) * 92;
+                qt.x = damp(qt.x, queueGoalX, 3.2, dt);
+            }
+        }
+
         const tray = this.activeTray;
-        if (!tray || tray.status === 'COMPLETE') {
+        if (!tray || tray.status === 'COMPLETE' || tray.status === 'EXITING') {
             this._syncState(game.state);
             return;
         }
 
+        // 4. Physical movement phase: slide active tray from intake into autoclave slot
+        if (tray.status === 'ENTERING') {
+            tray.x = damp(tray.x, tray.targetX, 6.2, dt);
+            if (Math.abs(tray.x - tray.targetX) < 1.5) {
+                tray.x = tray.targetX;
+                tray.status = isSafe ? 'STERILIZING' : 'PAUSED';
+                this._wasPausedByPressure = !isSafe;
+                game.events?.emit('tray:entered', { tray });
+                if (!isSafe) {
+                    game.events?.emit('tray:paused', {
+                        tray,
+                        pressureZone: vessel.pressureZone,
+                        pressure: vessel.pressure,
+                    });
+                }
+            }
+            this._syncState(game.state);
+            return;
+        }
+
+        // 5. Sterilization processing phase (strictly gated by safe pressure)
         if (isSafe) {
-            // Resume notice if pressure just returned to safe range
             if (this._wasPausedByPressure) {
                 this._wasPausedByPressure = false;
                 game.events?.emit('tray:resumed', { tray });
             }
 
-            tray.status = 'CURING';
-            tray.progress = clamp(tray.progress + tray.cureRate * dt, 0, 100);
+            tray.status = 'STERILIZING';
+            tray.elapsed = Math.min(tray.duration, tray.elapsed + dt);
+            tray.remaining = Math.max(0, tray.duration - tray.elapsed);
+            tray.progress = clamp((tray.elapsed / tray.duration) * 100, 0, 100);
 
-            if (tray.progress >= 100) {
-                tray.status = 'COMPLETE';
-                tray.flash = 0.9;
+            if (tray.elapsed >= tray.duration) {
+                tray.progress = 100;
+                tray.remaining = 0;
+                tray.status = 'EXITING';
+                tray.flash = 0.95;
                 this.totalCompleted += 1;
                 game.state.score = (game.state.score ?? 0) + 250 * this.batch;
-                game.triggerPulse?.(640, 360, 'cyan');
+                game.triggerPulse?.(tray.x, tray.y, 'cyan');
+
                 game.events?.emit('tray:complete', {
                     tray,
-                    completedInBatch: this.completedInBatch,
+                    completedInBatch: this.completedInBatch + 1,
                     total: this.trays.length,
                     batch: this.batch,
+                    duration: tray.duration,
                     score: game.state.score,
                 });
 
-                // Move to next queued tray or complete the batch
+                // Advance to the next queued tray or schedule next batch
                 const nextIdx = this.activeIndex + 1;
                 if (nextIdx < this.trays.length) {
                     this.activeIndex = nextIdx;
-                    this.trays[nextIdx].status = 'CURING';
+                    this.trays[nextIdx].status = 'ENTERING';
+                    this._wasPausedByPressure = false;
                 } else {
                     this._batchResetTimer = 2.6;
                     game.events?.emit('batch:complete', {
@@ -130,7 +196,7 @@ export class TraySystem {
                 }
             }
         } else {
-            // Freeze tray progress strictly while pressure is outside safe limits
+            // Pause sterilization progress & timer immediately while pressure is unsafe
             tray.status = 'PAUSED';
             if (!this._wasPausedByPressure) {
                 this._wasPausedByPressure = true;
@@ -148,49 +214,69 @@ export class TraySystem {
     _syncState(state) {
         if (!state?.trays) return;
         const active = this.activeTray;
+        const finishedCount = this.trays.filter(
+            (t) => t.status === 'COMPLETE' || t.status === 'EXITING'
+        ).length;
         state.trays.batch = this.batch;
-        state.trays.completed = this.completedInBatch;
+        state.trays.completed = finishedCount;
         state.trays.total = this.trays.length;
         state.trays.totalCompleted = this.totalCompleted;
         state.trays.activeProgress = active ? active.progress : 100;
+        state.trays.activeElapsed = active ? active.elapsed : 0;
+        state.trays.activeDuration = active ? active.duration : 0;
+        state.trays.activeRemaining = active ? active.remaining : 0;
         state.trays.status = active ? active.status : 'COMPLETE';
     }
 
     /**
-     * Renders a crisp diegetic Sealed Tray Rack integrated beneath the
-     * central autoclave core window.
+     * Renders the autoclave sterilization rail, moving sealed trays,
+     * processing duration timers, and completion/paused indicators.
      */
     render(renderer, game) {
         if (game.state.mode === 'menu') return;
 
         const ctx = renderer.ctx;
         const cx = 640;
-        const rackY = 446;
+        const railY = this._rackY;
         const slotW = 76;
-        const slotH = 28;
-        const gap = 8;
-        const totalW = this.trays.length * slotW + (this.trays.length - 1) * gap;
-        const startX = cx - totalW / 2;
+        const slotH = 32;
         const pulse = 0.5 + 0.5 * Math.sin(this._time * 5.2);
 
+        const railLeft = 510;
+        const railRight = 770;
+
         ctx.save();
-        // Dark steel housing frame behind the 3 sealed trays
-        ctx.fillStyle = 'rgba(11, 15, 23, 0.88)';
+
+        // 1. Dark steel sterilization chamber rail housing
+        ctx.fillStyle = 'rgba(11, 15, 23, 0.9)';
         ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(startX - 8, rackY - 18, totalW + 16, slotH + 26, 7);
+        ctx.roundRect(railLeft, railY - 20, railRight - railLeft, slotH + 28, 7);
         ctx.fill();
         ctx.stroke();
 
-        // Compact header label
+        // Subtle roller rail track inside chamber
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(railLeft + 6, railY + slotH + 2);
+        ctx.lineTo(railRight - 6, railY + slotH + 2);
+        ctx.stroke();
+
+        // 2. Header status bar
         const active = this.activeTray;
-        const headerStatus =
+        const headerText =
             this._batchResetTimer > 0
-                ? 'BATCH COMPLETE'
+                ? 'BATCH COMPLETE — STERILIZED'
                 : active?.status === 'PAUSED'
-                  ? 'HOLD — UNSAFE PRESSURE'
-                  : `BATCH 0${this.batch} • SEALED TRAYS`;
+                  ? 'PAUSED — UNSAFE PRESSURE'
+                  : active?.status === 'ENTERING'
+                    ? `LOADING ${active.label}`
+                    : active?.status === 'STERILIZING'
+                      ? `STERILIZING • ${active.remaining.toFixed(1)}s LEFT`
+                      : `BATCH 0${this.batch} • STERILIZATION`;
+
         ctx.font = '700 8.5px "JetBrains Mono", Consolas, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -199,76 +285,102 @@ export class TraySystem {
                 ? '#4ade80'
                 : active?.status === 'PAUSED'
                   ? '#fbbf24'
-                  : '#94a3b8';
-        ctx.fillText(headerStatus, cx, rackY - 9);
+                  : active?.status === 'STERILIZING'
+                    ? '#7dd3fc'
+                    : '#94a3b8';
+        ctx.fillText(headerText, cx, railY - 10);
 
-        // Draw individual sealed autoclave tray slots
-        for (let i = 0; i < this.trays.length; i += 1) {
-            const t = this.trays[i];
-            const sx = startX + i * (slotW + gap);
-            const sy = rackY;
+        // 3. Draw moving sealed trays clipped smoothly to the chamber travel corridor
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(railLeft - 42, railY - 12, railRight - railLeft + 84, slotH + 24);
+        ctx.clip();
+
+        for (const t of this.trays) {
+            if (t.status === 'COMPLETE') continue;
+            const sx = t.x - slotW / 2;
+            const sy = t.y;
             const pct = clamp(t.progress / 100, 0, 1);
+            const isExiting = t.status === 'EXITING';
 
-            const borderColor =
-                t.status === 'COMPLETE'
-                    ? '#4ade80'
-                    : t.status === 'CURING'
-                      ? `rgba(56, 189, 248, ${(0.55 + pulse * 0.35).toFixed(3)})`
-                      : t.status === 'PAUSED'
-                        ? `rgba(245, 158, 11, ${(0.55 + pulse * 0.4).toFixed(3)})`
-                        : 'rgba(100, 116, 139, 0.4)';
+            const borderColor = isExiting
+                ? '#4ade80'
+                : t.status === 'STERILIZING'
+                  ? `rgba(56, 189, 248, ${(0.58 + pulse * 0.35).toFixed(3)})`
+                  : t.status === 'PAUSED'
+                    ? `rgba(245, 158, 11, ${(0.58 + pulse * 0.38).toFixed(3)})`
+                    : 'rgba(148, 163, 184, 0.5)';
 
-            // Tray casing
-            ctx.fillStyle = t.flash > 0 ? 'rgba(74, 222, 128, 0.25)' : 'rgba(22, 28, 38, 0.95)';
+            // Tray body
+            ctx.fillStyle = t.flash > 0 ? 'rgba(74, 222, 128, 0.28)' : 'rgba(22, 28, 38, 0.96)';
             ctx.strokeStyle = borderColor;
-            ctx.lineWidth = t.status === 'CURING' || t.status === 'PAUSED' ? 1.8 : 1.2;
+            ctx.lineWidth = t.status === 'STERILIZING' || t.status === 'PAUSED' ? 1.8 : 1.2;
             ctx.beginPath();
             ctx.roundRect(sx, sy, slotW, slotH, 4);
             ctx.fill();
             ctx.stroke();
 
-            // Brass seal latch tabs on left & right sides
-            ctx.fillStyle = t.status === 'COMPLETE' ? '#4ade80' : '#b87333';
-            ctx.fillRect(sx - 2, sy + 9, 3, 10);
-            ctx.fillRect(sx + slotW - 1, sy + 9, 3, 10);
+            // Brass side seal latches
+            ctx.fillStyle = isExiting ? '#4ade80' : '#b87333';
+            ctx.fillRect(sx - 2, sy + 10, 3, 12);
+            ctx.fillRect(sx + slotW - 1, sy + 10, 3, 12);
 
-            // Inner progress bar
+            // Progress track inside tray
             const barX = sx + 6;
-            const barY = sy + 17;
+            const barY = sy + 21;
             const barW = slotW - 12;
             const barH = 5;
             ctx.fillStyle = 'rgba(100, 116, 139, 0.25)';
             ctx.fillRect(barX, barY, barW, barH);
 
             if (pct > 0) {
-                ctx.fillStyle =
-                    t.status === 'COMPLETE'
-                        ? '#22c55e'
-                        : t.status === 'PAUSED'
-                          ? '#f59e0b'
-                          : '#38bdf8';
+                ctx.fillStyle = isExiting
+                    ? '#22c55e'
+                    : t.status === 'PAUSED'
+                      ? '#f59e0b'
+                      : '#38bdf8';
                 ctx.fillRect(barX, barY, barW * pct, barH);
             }
 
-            // Tray label & percentage
-            ctx.font = '600 8.5px "JetBrains Mono", Consolas, monospace';
+            // Primary label + remaining processing duration
+            ctx.font = '600 8px "JetBrains Mono", Consolas, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            const label =
-                t.status === 'COMPLETE'
-                    ? 'SEALED ✓'
-                    : t.status === 'PAUSED'
-                      ? `HOLD ${Math.floor(t.progress)}%`
-                      : t.status === 'CURING'
-                        ? `${Math.floor(t.progress)}%`
-                        : t.label;
+            const topText = isExiting
+                ? 'STERILE ✓'
+                : t.status === 'PAUSED'
+                  ? `HOLD ${Math.floor(t.progress)}%`
+                  : t.status === 'STERILIZING'
+                    ? `${Math.floor(t.progress)}% • ${t.remaining.toFixed(1)}s`
+                    : t.status === 'ENTERING'
+                      ? 'LOADING...'
+                      : t.label;
+            ctx.fillStyle = isExiting
+                ? '#86efac'
+                : t.status === 'PAUSED'
+                  ? '#fde68a'
+                  : '#e2e8f0';
+            ctx.fillText(topText, t.x, sy + 10);
+        }
+
+        ctx.restore();
+
+        // 4. Compact slot completion pips along bottom edge of the rail
+        for (let i = 0; i < this.trays.length; i += 1) {
+            const t = this.trays[i];
+            const px = cx + (i - (this.trays.length - 1) / 2) * 16;
+            const py = railY + slotH + 13;
             ctx.fillStyle =
-                t.status === 'COMPLETE'
-                    ? '#86efac'
-                    : t.status === 'PAUSED'
-                      ? '#fde68a'
-                      : '#e2e8f0';
-            ctx.fillText(label, sx + slotW / 2, sy + 9);
+                t.status === 'COMPLETE' || t.status === 'EXITING'
+                    ? '#22c55e'
+                    : t.status === 'STERILIZING'
+                      ? '#38bdf8'
+                      : t.status === 'PAUSED'
+                        ? '#f59e0b'
+                        : 'rgba(100, 116, 139, 0.45)';
+            ctx.beginPath();
+            ctx.arc(px, py, 3, 0, Math.PI * 2);
+            ctx.fill();
         }
 
         ctx.restore();

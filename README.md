@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 07 — Autoclave Machines**
+**Phase 08 — Tray Sterilization**
 
-Functional autoclave system where sealed industrial trays cure and seal **only** while vessel pressure remains inside safe operating limits, complete with batch progression, score rewards, pause/resume alerts, and diegetic chamber rack rendering.
+Full sealed-tray sterilization cycle with physical chamber movement (`QUEUED → ENTERING → STERILIZING ⇄ PAUSED → EXITING → COMPLETE`), processing duration timers, progress bars, completion status pips, and strict pausing whenever autoclave pressure leaves the safe band.
 
 ## Folder Structure
 
@@ -39,7 +39,7 @@ Crucible Autoclave/
 │   ├── playerSystem.js        # Operator movement, collisions, dash & proximity prompts
 │   ├── valveSystem.js         # Rotatable steam valves, pressure relief & cooldowns
 │   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation
-│   ├── traySystem.js          # Sealed tray curing gated by safe pressure limits
+│   ├── traySystem.js          # Moving tray sterilization, duration timers & safe gating
 │   └── audioSystem.js         # SFX playback, mute & master volume controller
 └── ui/                        # DOM-based HUD and overlay screens
     ├── uiManager.js           # Coordinates UI state transitions via EventBus

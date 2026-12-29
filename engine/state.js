@@ -41,7 +41,10 @@ export function createInitialState() {
             total: 3,
             totalCompleted: 0,
             activeProgress: 0,
-            status: 'CURING',
+            activeElapsed: 0,
+            activeDuration: 6.5,
+            activeRemaining: 6.5,
+            status: 'ENTERING',
         },
         autoclave: {
             temperature: 22,    // °C
