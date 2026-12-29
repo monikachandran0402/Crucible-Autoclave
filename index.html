@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Crucible Autoclave — Industrial chamber game engine and simulation setup (Phase 01)." />
+    <title>Crucible Autoclave</title>
+    <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+    <main class="game-shell" aria-label="Crucible Autoclave game viewport">
+        <canvas id="game-canvas" width="1280" height="720">
+            Your browser does not support HTML5 Canvas.
+        </canvas>
+
+        <!-- Decoupled UI Overlay Layer -->
+        <div id="ui-root" class="ui-root">
+            <!-- Active Gameplay HUD -->
+            <header class="hud is-hidden" data-component="hud">
+                <div class="hud-group hud-left">
+                    <div class="hud-badge">
+                        <span class="hud-label">CHAMBER</span>
+                        <span class="hud-value" data-hud="level">Chamber 01 — Calibration</span>
+                    </div>
+                    <div class="hud-badge">
+                        <span class="hud-label">CYCLE</span>
+                        <span class="hud-value hud-accent" data-hud="phase">IDLE</span>
+                    </div>
+                </div>
+
+                <div class="hud-group hud-center">
+                    <div class="hud-stat">
+                        <span class="hud-label">TEMP</span>
+                        <span class="hud-value" data-hud="temperature">24.0 °C</span>
+                    </div>
+                    <div class="hud-stat">
+                        <span class="hud-label">PRESSURE</span>
+                        <span class="hud-value hud-cyan" data-hud="pressure">1.00 atm</span>
+                    </div>
+                    <div class="hud-stat">
+                        <span class="hud-label">INTEGRITY</span>
+                        <span class="hud-value" data-hud="integrity">100%</span>
+                    </div>
+                    <div class="hud-stat">
+                        <span class="hud-label">ELAPSED</span>
+                        <span class="hud-value" data-hud="timer">00:00</span>
+                    </div>
+                </div>
+
+                <div class="hud-group hud-right">
+                    <button type="button" class="btn btn-ghost btn-sm" data-action="mute" aria-pressed="false">
+                        AUDIO ON
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-action="pause">
+                        PAUSE
+                    </button>
+                </div>
+            </header>
+
+            <!-- Title / Main Menu Overlay -->
+            <section class="overlay" data-screen="menu" aria-label="Main menu">
+                <div class="panel menu-panel">
+                    <p class="eyebrow">PHASE 01 &bull; ENGINE INITIALIZED</p>
+                    <h1 class="title">Crucible<br /><span>Autoclave</span></h1>
+                    <p class="subtitle">
+                        Core HTML5 Canvas engine, fixed-timestep loop, level loader, UI layer,
+                        and modular gameplay systems are online.
+                    </p>
+
+                    <div class="menu-actions">
+                        <button type="button" class="btn btn-primary" data-action="start">
+                            ENTER CHAMBER
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-action="debug">
+                            TOGGLE TELEMETRY
+                        </button>
+                    </div>
+
+                    <div class="key-hints" aria-label="Keyboard shortcuts">
+                        <span><kbd>Enter</kbd> Start</span>
+                        <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+                        <span><kbd>R</kbd> Reset</span>
+                        <span><kbd>F3</kbd> Debug</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pause Overlay -->
+            <section class="overlay is-hidden" data-screen="pause" aria-label="Pause menu">
+                <div class="panel pause-panel">
+                    <p class="eyebrow">SIMULATION SUSPENDED</p>
+                    <h2 class="overlay-title">Chamber Paused</h2>
+                    <div class="menu-actions">
+                        <button type="button" class="btn btn-primary" data-action="resume">
+                            RESUME
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-action="restart">
+                            RESET CHAMBER
+                        </button>
+                        <button type="button" class="btn btn-ghost" data-action="menu">
+                            MAIN MENU
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Friendly fallback if opened directly via file:// -->
+        <div id="boot-error" class="boot-error is-hidden" role="alert"></div>
+    </main>
+
+    <script type="module" src="./script.js"></script>
+</body>
+</html>

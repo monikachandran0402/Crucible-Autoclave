@@ -1,0 +1,52 @@
+/**
+ * Global configuration and shared constants for Crucible Autoclave.
+ */
+export const CONFIG = Object.freeze({
+    TITLE: 'Crucible Autoclave',
+    VERSION: '0.1.0',
+    PHASE: 'PHASE 01',
+
+    // Virtual logical resolution (aspect ratio 16:9)
+    CANVAS_WIDTH: 1280,
+    CANVAS_HEIGHT: 720,
+
+    // Fixed-timestep simulation settings
+    FIXED_STEP_MS: 1000 / 60,
+    MAX_FRAME_DELTA_MS: 100,
+
+    // Visual palette (synced with style.css custom properties)
+    COLORS: Object.freeze({
+        bgDeep: '#090b0f',
+        bgPanel: '#12161f',
+        gridMinor: 'rgba(130, 152, 184, 0.06)',
+        gridMajor: 'rgba(130, 152, 184, 0.14)',
+        steel: '#3e4a5c',
+        steelLight: '#7b8ca3',
+        amber: '#f59e0b',
+        ember: '#ef5b25',
+        cyan: '#38bdf8',
+        text: '#e6edf7',
+        textMuted: '#8e9db3',
+    }),
+
+    // Default keyboard bindings
+    KEYS: Object.freeze({
+        PAUSE: ['Escape', 'KeyP'],
+        CONFIRM: ['Enter', 'Space'],
+        DEBUG_TOGGLE: ['Backquote', 'F3'],
+        RESET: ['KeyR'],
+        MOVE_UP: ['KeyW', 'ArrowUp'],
+        MOVE_DOWN: ['KeyS', 'ArrowDown'],
+        MOVE_LEFT: ['KeyA', 'ArrowLeft'],
+        MOVE_RIGHT: ['KeyD', 'ArrowRight'],
+    }),
+});
+
+export const GAME_STATES = Object.freeze({
+    BOOT: 'boot',
+    MENU: 'menu',
+    PLAYING: 'playing',
+    PAUSED: 'paused',
+    GAMEOVER: 'gameover',
+    VICTORY: 'victory',
+});

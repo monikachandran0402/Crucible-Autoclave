@@ -1,0 +1,74 @@
+import { GAME_STATES } from '../engine/config.js';
+import { HudView } from './hud.js';
+import { MenuView } from './menus.js';
+
+/**
+ * Coordinates all DOM-based UI overlays and HUD views.
+ * Keeps UI fully decoupled from simulation logic via EventBus.
+ */
+export class UIManager {
+    /**
+     * @param {HTMLElement} root
+     * @param {import('../engine/events.js').EventBus} events
+     * @param {import('../engine/game.js').Game} game
+     */
+    constructor(root, events, game) {
+        this.root = root;
+        this.events = events;
+        this.game = game;
+
+        const hudEl = root.querySelector('[data-component="hud"]');
+        this.hud = hudEl ? new HudView(hudEl, events) : null;
+        this.menus = new MenuView(root, events);
+
+        this._unsubscribers = [];
+    }
+
+    init() {
+        this.hud?.init();
+        this.menus.init();
+
+        this._unsubscribers.push(
+            this.events.on('state:change', ({ to }) => this._applyState(to)),
+            this.events.on('level:loaded', ({ level }) => {
+                this.hud?.setLevelName(level.name);
+            }),
+            this.events.on('audio:mute', ({ muted }) => {
+                this.hud?.setMuted(muted);
+            })
+        );
+
+        this._applyState(this.game.state.mode);
+    }
+
+    destroy() {
+        this.hud?.destroy();
+        this.menus.destroy();
+        for (const unsub of this._unsubscribers) {
+            unsub();
+        }
+        this._unsubscribers = [];
+    }
+
+    update(_dt, state) {
+        if (state.mode === GAME_STATES.PLAYING) {
+            this.hud?.update(state);
+        }
+    }
+
+    _applyState(mode) {
+        if (mode === GAME_STATES.MENU) {
+            this.menus.showScreen('menu');
+            this.hud?.setVisible(false);
+        } else if (mode === GAME_STATES.PLAYING) {
+            this.menus.showScreen(null);
+            this.hud?.setVisible(true);
+        } else if (mode === GAME_STATES.PAUSED) {
+            this.menus.showScreen('pause');
+            this.hud?.setVisible(true);
+        } else {
+            this.menus.showScreen(null);
+            this.hud?.setVisible(false);
+        }
+    }
+}
