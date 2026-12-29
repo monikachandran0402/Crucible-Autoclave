@@ -3,8 +3,8 @@
  */
 export const CONFIG = Object.freeze({
     TITLE: 'Crucible Autoclave',
-    VERSION: '0.3.0',
-    PHASE: 'PHASE 03',
+    VERSION: '0.4.0',
+    PHASE: 'PHASE 04',
 
     // Virtual logical resolution (aspect ratio 16:9)
     CANVAS_WIDTH: 1280,
@@ -46,6 +46,32 @@ export const CONFIG = Object.freeze({
         MOVE_DOWN: ['KeyS', 'ArrowDown'],
         MOVE_LEFT: ['KeyA', 'ArrowLeft'],
         MOVE_RIGHT: ['KeyD', 'ArrowRight'],
+        DASH: ['ShiftLeft', 'ShiftRight', 'Space'],
+        INTERACT: ['KeyE', 'KeyF'],
+    }),
+
+    // Playable Foundry Operator tuning
+    PLAYER: Object.freeze({
+        SPAWN: Object.freeze({ x: 640, y: 516 }),
+        RADIUS: 16,
+        MOVE_SPEED: 255,
+        DASH_SPEED: 620,
+        DASH_DURATION: 0.16,
+        DASH_COOLDOWN: 0.55,
+        DASH_COST: 32,
+        ACCEL: 14,
+        FRICTION: 12,
+        MAX_HEALTH: 100,
+        MAX_STAMINA: 100,
+        STAMINA_REGEN: 34,
+        STAMINA_REGEN_DELAY: 0.35,
+        INVULN_DURATION: 0.75,
+        BOUNDS: Object.freeze({
+            minX: 54,
+            maxX: 1226,
+            minY: 220,
+            maxY: 662,
+        }),
     }),
 });
 

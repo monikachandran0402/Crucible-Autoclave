@@ -14,6 +14,7 @@ import { EntitySystem } from '../systems/entitySystem.js';
 import { PhysicsSystem } from '../systems/physicsSystem.js';
 import { AutoclaveSystem } from '../systems/autoclaveSystem.js';
 import { AudioSystem } from '../systems/audioSystem.js';
+import { PlayerSystem } from '../systems/playerSystem.js';
 import { UIManager } from '../ui/uiManager.js';
 
 /**
@@ -47,12 +48,14 @@ export class Game {
         // Register core gameplay systems in update order
         this.entitySystem = new EntitySystem();
         this.physicsSystem = new PhysicsSystem();
+        this.playerSystem = new PlayerSystem();
         this.autoclaveSystem = new AutoclaveSystem();
         this.audioSystem = new AudioSystem(this.assets);
 
         this.systems
             .register('entities', this.entitySystem)
             .register('physics', this.physicsSystem)
+            .register('player', this.playerSystem)
             .register('autoclave', this.autoclaveSystem)
             .register('audio', this.audioSystem);
 
@@ -222,7 +225,7 @@ export class Game {
             this.restartLevel();
         }
 
-        // Interactive click pulse inside the live chamber
+        // Handle general floor click pulse (skip if player already clicked a fixture)
         if (this.state.mode === GAME_STATES.PLAYING && this.input.pointer.justPressed) {
             const { x, y } = this.input.pointer;
             const distFromCenter = Math.hypot(
@@ -232,11 +235,17 @@ export class Game {
             this.triggerPulse(x, y, distFromCenter < 190 ? 'amber' : 'cyan');
         }
 
-        // Subtle frame-rate-independent pointer parallax on camera
+        // Subtle frame-rate-independent parallax blending pointer + player position
         const normX = (this.input.pointer.x / CONFIG.CANVAS_WIDTH - 0.5) * 2;
         const normY = (this.input.pointer.y / CONFIG.CANVAS_HEIGHT - 0.5) * 2;
-        const parallaxScale = this.state.mode === GAME_STATES.PLAYING ? 14 : 8;
-        this.camera.setTarget(normX * parallaxScale, normY * parallaxScale);
+        const pPos = this.playerSystem.position;
+        const pNormX = (pPos.x / CONFIG.CANVAS_WIDTH - 0.5) * 2;
+        const pNormY = (pPos.y / CONFIG.CANVAS_HEIGHT - 0.5) * 2;
+        const parallaxScale = this.state.mode === GAME_STATES.PLAYING ? 12 : 8;
+        this.camera.setTarget(
+            normX * parallaxScale + pNormX * 8,
+            normY * parallaxScale + pNormY * 5
+        );
         this.camera.update(dt);
 
         // Advance active tweens & smoothly decay core pulse

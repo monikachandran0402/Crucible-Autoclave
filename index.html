@@ -45,6 +45,16 @@
                         <span class="hud-label">ELAPSED</span>
                         <span class="hud-value" data-hud="timer">00:00</span>
                     </div>
+                    <div class="hud-stat hud-meters">
+                        <div class="meter-row">
+                            <span class="hud-label">HP</span>
+                            <div class="meter-track"><div class="meter-fill meter-hp" data-hud="health-bar" style="width: 100%"></div></div>
+                        </div>
+                        <div class="meter-row">
+                            <span class="hud-label">STM</span>
+                            <div class="meter-track"><div class="meter-fill meter-stm" data-hud="stamina-bar" style="width: 100%"></div></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="hud-group hud-right">
@@ -55,16 +65,18 @@
                         PAUSE
                     </button>
                 </div>
+
+                <div class="hud-toast is-hidden" data-hud="toast" role="status" aria-live="polite"></div>
             </header>
 
             <!-- Title / Main Menu Overlay -->
             <section class="overlay" data-screen="menu" aria-label="Main menu">
                 <div class="panel menu-panel">
-                    <p class="eyebrow">PHASE 03 &bull; FOUNDRY ENVIRONMENT</p>
+                    <p class="eyebrow">PHASE 04 &bull; PLAYER SYSTEM</p>
                     <h1 class="title">Crucible<br /><span>Autoclave</span></h1>
                     <p class="subtitle">
-                        Layered 2D industrial foundry featuring roaring twin furnaces, pressurized
-                        steam pipes, flowing molten metal, moving conveyors, and live machinery.
+                        Playable foundry operator with damped movement, steam dash, solid collision
+                        boundaries, mouse/keyboard interactions, and proximity-based prompts.
                     </p>
 
                     <div class="menu-actions">
@@ -77,10 +89,10 @@
                     </div>
 
                     <div class="key-hints" aria-label="Keyboard shortcuts">
-                        <span><kbd>Enter</kbd> Start</span>
-                        <span><kbd>Click</kbd> Pulse</span>
-                        <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
-                        <span><kbd>R</kbd> Reset</span>
+                        <span><kbd>WASD</kbd> Move</span>
+                        <span><kbd>Shift</kbd> Dash</span>
+                        <span><kbd>E</kbd> / <kbd>Click</kbd> Interact</span>
+                        <span><kbd>P</kbd> Pause</span>
                         <span><kbd>F3</kbd> Debug</span>
                     </div>
                 </div>

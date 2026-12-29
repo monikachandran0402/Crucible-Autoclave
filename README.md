@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 03 — Environment Design**
+**Phase 04 — Player System**
 
-Layered 2D industrial foundry built on a responsive HTML5 Canvas engine, featuring twin smelting furnaces, pressurized steam pipes with relief valves & gauges, flowing molten metal troughs & pouring spouts, moving conveyor belts with ore/ingots, overhead crane, rotating gears, pneumatic press, steam plumes, and rising embers.
+Interactive 2D foundry featuring a playable Foundry Operator with damped 8-way movement, steam-boost dash, solid AABB/circle collision boundaries, keyboard & mouse interactions, and proximity-based diegetic prompts.
 
 ## Folder Structure
 
@@ -36,6 +36,7 @@ Crucible Autoclave/
 │   ├── systemManager.js       # System registration, ordering, and lifecycle hooks
 │   ├── entitySystem.js        # Runtime entity storage & update/render dispatch
 │   ├── physicsSystem.js       # Velocity integration & bounds clamping foundation
+│   ├── playerSystem.js        # Operator movement, collisions, dash & proximity prompts
 │   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation stub
 │   └── audioSystem.js         # SFX playback, mute & master volume controller
 └── ui/                        # DOM-based HUD and overlay screens

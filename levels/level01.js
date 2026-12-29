@@ -11,6 +11,10 @@ export const level01 = {
         radius: 190,
         wallThickness: 12,
     },
+    spawn: {
+        x: 640,
+        y: 516,
+    },
     autoclave: {
         temperature: 24,
         targetTemp: 180,

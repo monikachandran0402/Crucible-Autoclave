@@ -35,6 +35,13 @@ export class UIManager {
             }),
             this.events.on('audio:mute', ({ muted }) => {
                 this.hud?.setMuted(muted);
+            }),
+            this.events.on('player:interact', ({ fixture, source }) => {
+                const via = source === 'mouse' ? 'CLICK' : 'KEY';
+                this.hud?.showToast(`${fixture.action} — ${fixture.label} [${via}]`, 2.2);
+            }),
+            this.events.on('player:outOfRange', ({ fixture }) => {
+                this.hud?.showToast(`Move closer to ${fixture.label} to interact`, 1.8);
             })
         );
 
@@ -50,9 +57,9 @@ export class UIManager {
         this._unsubscribers = [];
     }
 
-    update(_dt, state) {
+    update(dt, state) {
         if (state.mode === GAME_STATES.PLAYING) {
-            this.hud?.update(state);
+            this.hud?.update(state, dt);
         }
     }
 

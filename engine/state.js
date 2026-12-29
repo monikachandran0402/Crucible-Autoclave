@@ -19,6 +19,17 @@ export function createInitialState() {
             scanAngle: 0,       // radians
             ambientHeat: 0.25,  // smoothed glow intensity
         },
+        player: {
+            x: 640,
+            y: 516,
+            health: 100,
+            maxHealth: 100,
+            stamina: 100,
+            maxStamina: 100,
+            dashing: false,
+            speed: 0,
+            nearbyFixture: null,
+        },
         autoclave: {
             temperature: 22,    // °C
             targetTemp: 180,    // °C

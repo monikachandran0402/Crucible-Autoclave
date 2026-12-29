@@ -16,9 +16,13 @@ export class HudView {
         this.elPressure = root.querySelector('[data-hud="pressure"]');
         this.elIntegrity = root.querySelector('[data-hud="integrity"]');
         this.elPhase = root.querySelector('[data-hud="phase"]');
+        this.elHealthBar = root.querySelector('[data-hud="health-bar"]');
+        this.elStaminaBar = root.querySelector('[data-hud="stamina-bar"]');
+        this.elToast = root.querySelector('[data-hud="toast"]');
         this.btnPause = root.querySelector('[data-action="pause"]');
         this.btnMute = root.querySelector('[data-action="mute"]');
 
+        this._toastTimer = 0;
         this._onPause = () => this.events.emit('ui:pause');
         this._onMute = () => this.events.emit('ui:mute');
     }
@@ -50,7 +54,14 @@ export class HudView {
         }
     }
 
-    update(state) {
+    showToast(message, duration = 2.0) {
+        if (!this.elToast) return;
+        this.elToast.textContent = message;
+        this.elToast.classList.remove('is-hidden');
+        this._toastTimer = duration;
+    }
+
+    update(state, dt = 0) {
         if (this.elTimer) {
             this.elTimer.textContent = formatTime(state.elapsedTime);
         }
@@ -65,6 +76,20 @@ export class HudView {
         }
         if (this.elPhase) {
             this.elPhase.textContent = state.autoclave.cyclePhase;
+        }
+        if (this.elHealthBar && state.player) {
+            const pct = Math.max(0, Math.min(100, (state.player.health / state.player.maxHealth) * 100));
+            this.elHealthBar.style.width = `${pct.toFixed(1)}%`;
+        }
+        if (this.elStaminaBar && state.player) {
+            const pct = Math.max(0, Math.min(100, (state.player.stamina / state.player.maxStamina) * 100));
+            this.elStaminaBar.style.width = `${pct.toFixed(1)}%`;
+        }
+        if (this._toastTimer > 0) {
+            this._toastTimer -= dt;
+            if (this._toastTimer <= 0 && this.elToast) {
+                this.elToast.classList.add('is-hidden');
+            }
         }
     }
 }
