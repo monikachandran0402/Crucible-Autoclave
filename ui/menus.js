@@ -27,9 +27,11 @@ export class MenuView {
 
         this.elGameOverReason = root.querySelector('[data-ui="gameover-reason"]');
         this.elGameOverScore = root.querySelector('[data-ui="gameover-score"]');
+        this.elGameOverTrays = root.querySelector('[data-ui="gameover-trays"]');
         this.elVictoryLevel = root.querySelector('[data-ui="victory-level"]');
         this.elVictoryScore = root.querySelector('[data-ui="victory-score"]');
         this.elVictoryBest = root.querySelector('[data-ui="victory-best"]');
+        this.elVictoryTime = root.querySelector('[data-ui="victory-time"]');
         this.btnNextLevel = root.querySelector('[data-action="next-level"]');
 
         this._boundClicks = [];
@@ -136,9 +138,10 @@ export class MenuView {
         this.elSaveSummary.textContent = `PROGRESS SAVED: ${cleared}/${levels.length} CHAMBERS CLEARED`;
     }
 
-    renderGameOver({ reason, score }) {
+    renderGameOver({ reason, score, traysCompleted = 0, traysTotal = 0 }) {
         if (this.elGameOverReason) this.elGameOverReason.textContent = reason || 'Simulation failed.';
         if (this.elGameOverScore) this.elGameOverScore.textContent = String(score ?? 0);
+        if (this.elGameOverTrays) this.elGameOverTrays.textContent = `${traysCompleted}/${traysTotal}`;
     }
 
     renderVictory(summary) {
@@ -149,6 +152,12 @@ export class MenuView {
             this.elVictoryBest.textContent = summary.isNewBest
                 ? `${summary.bestScore} (NEW BEST!)`
                 : String(summary.bestScore ?? 0);
+        }
+        if (this.elVictoryTime) {
+            const whole = Math.max(0, Math.floor(summary.elapsedTime ?? 0));
+            const m = String(Math.floor(whole / 60)).padStart(2, '0');
+            const s = String(whole % 60).padStart(2, '0');
+            this.elVictoryTime.textContent = `${m}:${s}`;
         }
         if (this.btnNextLevel) {
             this.btnNextLevel.classList.toggle('is-hidden', !summary.nextLevelId);

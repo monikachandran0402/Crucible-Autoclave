@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 21 — Audio & Effects**
+**Phase 22 — Win & Lose Systems**
 
-Procedural Web Audio API sound effects (furnace rumble ambience, valve clicks, steam hiss, reversal siren, pressure warning alarms, slag burns, and sterilization chimes) paired with molten-metal shimmer animations, halo rings, floating popups, spark bursts, and warning flashes.
+Complete objective completion, autoclave breach & operator KO game-over conditions, detailed victory & game-over result screens (score, best, time, trays), retry/next-chamber buttons, and instant `R` level restart from any active or end state.
 
 ## Folder Structure
 

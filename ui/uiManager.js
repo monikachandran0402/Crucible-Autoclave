@@ -169,6 +169,8 @@ export class UIManager {
             this.menus.renderGameOver({
                 reason: this.game.state.gameOverReason,
                 score: this.game.state.score,
+                traysCompleted: this.game.state.trays?.completed ?? 0,
+                traysTotal: this.game.state.trays?.total ?? 0,
             });
             this.menus.showScreen('gameover');
             this.hud?.setVisible(false);

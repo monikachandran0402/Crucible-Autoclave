@@ -219,6 +219,8 @@ export class Game {
             levelName: this.currentLevel?.name ?? levelId,
             score: this.state.score,
             elapsedTime: this.state.elapsedTime,
+            traysCompleted: this.state.trays?.completed ?? 0,
+            traysTotal: this.state.trays?.total ?? 0,
             nextLevelId: nextLevel?.id ?? null,
             nextLevelName: nextLevel?.name ?? null,
             ...result,
@@ -262,10 +264,15 @@ export class Game {
     restartLevel() {
         if (!this.currentLevel) return;
         this.loadLevel(this.currentLevel.id);
+        this.state.score = 0;
+        this.state.elapsedTime = 0;
+        this.state.gameOverReason = null;
+        this.state.lastVictory = null;
         this._playChamberReveal();
-        this.camera.addShake(0.28);
+        this.camera.addShake(0.22);
         this.triggerPulse(CONFIG.CANVAS_WIDTH / 2, CONFIG.CANVAS_HEIGHT / 2, 'cyan');
         this.setState(GAME_STATES.PLAYING);
+        this.events.emit('level:restarted', { levelId: this.currentLevel.id });
     }
 
     returnToMenu() {
@@ -339,11 +346,26 @@ export class Game {
         ) {
             this.startGame();
         }
+        // Instant level restart (R) from active play, pause, game over, or victory
         if (
-            this.state.mode === GAME_STATES.PLAYING &&
+            [GAME_STATES.PLAYING, GAME_STATES.PAUSED, GAME_STATES.GAMEOVER, GAME_STATES.VICTORY].includes(
+                this.state.mode
+            ) &&
             this.input.wasPressed(CONFIG.KEYS.RESET)
         ) {
             this.restartLevel();
+        }
+        // Quick retry / advance with Enter on end screens
+        if (
+            this.state.mode === GAME_STATES.GAMEOVER &&
+            this.input.wasPressed(CONFIG.KEYS.CONFIRM)
+        ) {
+            this.restartLevel();
+        } else if (
+            this.state.mode === GAME_STATES.VICTORY &&
+            this.input.wasPressed(CONFIG.KEYS.CONFIRM)
+        ) {
+            this.startNextLevel();
         }
 
         // Handle general floor click pulse (skip if player already clicked a fixture)
