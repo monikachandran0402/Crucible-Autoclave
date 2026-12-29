@@ -21,6 +21,9 @@ export class HudView {
         this.elIntegrity = root.querySelector('[data-hud="integrity"]');
         this.elTrays = root.querySelector('[data-hud="trays"]');
         this.elScore = root.querySelector('[data-hud="score"]');
+        this.elValveBox = root.querySelector('[data-hud="valve-box"]');
+        this.elValveCount = root.querySelector('[data-hud="valve-count"]');
+        this.elValvePips = root.querySelectorAll('[data-hud="valve-pip"]');
         this.elPhase = root.querySelector('[data-hud="phase"]');
         this.elHealthBar = root.querySelector('[data-hud="health-bar"]');
         this.elStaminaBar = root.querySelector('[data-hud="stamina-bar"]');
@@ -110,6 +113,24 @@ export class HudView {
         }
         if (this.elScore) {
             this.elScore.textContent = String(state.score ?? 0);
+        }
+        if (this.elValveCount && state.valves) {
+            const act = state.valves.activations ?? 0;
+            const prog = state.valves.cycleProgress ?? 0;
+            const armed = Boolean(state.valves.reversalArmed);
+            const flash = (state.valves.reversalFlash ?? 0) > 0;
+            this.elValveCount.textContent = flash ? 'REV!' : `${act} (${prog}/3)`;
+            if (this.elValveBox) {
+                this.elValveBox.classList.toggle('is-armed', armed && !flash);
+                this.elValveBox.classList.toggle('is-reversing', flash);
+            }
+            if (this.elValvePips?.length) {
+                this.elValvePips.forEach((pip, idx) => {
+                    pip.classList.toggle('is-filled', flash || idx < prog);
+                    pip.classList.toggle('is-warn', armed && !flash && idx < prog);
+                    pip.classList.toggle('is-rev', flash);
+                });
+            }
         }
         if (this.elPhase) {
             this.elPhase.textContent = state.autoclave.cyclePhase;

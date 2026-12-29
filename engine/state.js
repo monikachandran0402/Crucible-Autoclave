@@ -34,6 +34,12 @@ export function createInitialState() {
             ready: 4,
             total: 4,
             venting: false,
+            activations: 0,
+            cycleProgress: 0,
+            reversalInterval: 3,
+            reversalArmed: false,
+            reversalFlash: 0,
+            reversalCount: 0,
         },
         conveyors: {
             intake: 'FORWARD',

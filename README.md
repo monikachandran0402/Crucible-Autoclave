@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 09 — Conveyor System**
+**Phase 10 — Reversal Mechanic**
 
-Multi-lane conveyor system (`intake`, `chamber`, `discharge`) with interactive `FORWARD`, `STOPPED`, and `REVERSE` states directly driving sealed tray movement into, through, and out of the autoclave chamber.
+Every third successful steam valve activation reverses its adjacent conveyor lane(s), complete with live activation counters (`X/3` pips), proximity warnings, HUD alerts, and canvas reversal banners.
 
 ## Folder Structure
 

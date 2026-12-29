@@ -52,6 +52,15 @@
                         <span class="hud-label">TRAYS</span>
                         <span class="hud-value hud-accent" data-hud="trays">0/3</span>
                     </div>
+                    <div class="hud-stat hud-valve-box" data-hud="valve-box">
+                        <span class="hud-label">VALVES</span>
+                        <span class="hud-value" data-hud="valve-count">0 (0/3)</span>
+                        <div class="valve-pips" aria-label="Reversal counter">
+                            <span class="valve-pip" data-hud="valve-pip"></span>
+                            <span class="valve-pip" data-hud="valve-pip"></span>
+                            <span class="valve-pip" data-hud="valve-pip"></span>
+                        </div>
+                    </div>
                     <div class="hud-stat">
                         <span class="hud-label">SCORE</span>
                         <span class="hud-value" data-hud="score">0</span>
@@ -87,11 +96,11 @@
             <!-- Title / Main Menu Overlay -->
             <section class="overlay" data-screen="menu" aria-label="Main menu">
                 <div class="panel menu-panel">
-                    <p class="eyebrow">PHASE 09 &bull; CONVEYOR SYSTEM</p>
+                    <p class="eyebrow">PHASE 10 &bull; REVERSAL MECHANIC</p>
                     <h1 class="title">Crucible<br /><span>Autoclave</span></h1>
                     <p class="subtitle">
-                        Three controllable conveyor lanes with forward, stopped, and reverse states
-                        driving sealed tray intake, chamber flow, and discharge.
+                        Every third successful valve activation reverses adjacent conveyors.
+                        Watch the activation counter and reversal warnings before venting.
                     </p>
 
                     <div class="menu-actions">

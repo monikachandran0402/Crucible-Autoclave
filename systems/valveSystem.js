@@ -14,10 +14,21 @@ export class ValveSystem {
         this._nearbyValve = null;
         this._hoveredValve = null;
         this._time = 0;
+
+        // Phase 10: every 3rd successful valve activation reverses adjacent conveyors
+        this.activationCount = 0;
+        this.reversalInterval = 3;
+        this.reversalCount = 0;
+        this.reversalFlashTimer = 0;
+        this.lastReversedLanes = [];
     }
 
     init(game) {
         this._createValves();
+        this.activationCount = 0;
+        this.reversalCount = 0;
+        this.reversalFlashTimer = 0;
+        this.lastReversedLanes = [];
         this._syncState(game.state);
     }
 
@@ -27,6 +38,10 @@ export class ValveSystem {
         this._nearbyValve = null;
         this._hoveredValve = null;
         this._time = 0;
+        this.activationCount = 0;
+        this.reversalCount = 0;
+        this.reversalFlashTimer = 0;
+        this.lastReversedLanes = [];
         this._syncState(game.state);
     }
 
@@ -44,6 +59,7 @@ export class ValveSystem {
                 color: 'amber',
                 wheelColor: '#d95322',
                 jetDir: -1,
+                adjacentLanes: ['intake'],
             },
             {
                 id: 'valve-l2',
@@ -57,6 +73,7 @@ export class ValveSystem {
                 color: 'cyan',
                 wheelColor: '#0284c7',
                 jetDir: -0.6,
+                adjacentLanes: ['intake', 'chamber'],
             },
             {
                 id: 'valve-r1',
@@ -70,6 +87,7 @@ export class ValveSystem {
                 color: 'amber',
                 wheelColor: '#d95322',
                 jetDir: 1,
+                adjacentLanes: ['discharge'],
             },
             {
                 id: 'valve-r2',
@@ -83,6 +101,7 @@ export class ValveSystem {
                 color: 'cyan',
                 wheelColor: '#0284c7',
                 jetDir: 0.6,
+                adjacentLanes: ['chamber', 'discharge'],
             },
         ];
 
@@ -126,18 +145,61 @@ export class ValveSystem {
         game?.camera?.addShake(0.22);
         game?.triggerPulse?.(valve.x, valve.y, valve.color);
 
+        // Increment successful activation counter & check reversal trigger
+        this.activationCount += 1;
+        const cyclePos = this.activationCount % this.reversalInterval;
+
         // Emit decoupled event for HUD toast, audio, and future scoring/objectives
         game?.events?.emit('valve:activated', {
             valve,
             source,
             pressureRelief: valve.pressureRelief,
             tempRelief: valve.tempRelief,
+            activationCount: this.activationCount,
+            cyclePos: cyclePos === 0 ? this.reversalInterval : cyclePos,
         });
+
+        // Warn when the NEXT activation will trigger a conveyor reversal
+        if (cyclePos === this.reversalInterval - 1) {
+            game?.events?.emit('reversal:warning', {
+                nextActivation: this.activationCount + 1,
+                remaining: 1,
+            });
+        }
+
+        // Every 3rd successful activation reverses all adjacent conveyor lanes
+        if (cyclePos === 0) {
+            const reversedLanes = [];
+            const cs = game?.conveyorSystem;
+            if (cs && Array.isArray(valve.adjacentLanes)) {
+                for (const laneId of valve.adjacentLanes) {
+                    const current = cs.getState(laneId);
+                    const next = current === 'REVERSE' ? 'FORWARD' : 'REVERSE';
+                    cs.setLaneState(laneId, next, game, 'reversal');
+                    reversedLanes.push({ id: laneId, from: current, to: next });
+                }
+            }
+            this.reversalCount += 1;
+            this.reversalFlashTimer = 2.4;
+            this.lastReversedLanes = reversedLanes.map((l) => l.id);
+            game?.camera?.addShake(0.28);
+            game?.events?.emit('reversal:triggered', {
+                valve,
+                activationCount: this.activationCount,
+                reversalCount: this.reversalCount,
+                reversedLanes,
+            });
+        }
+
+        this._syncState(game?.state);
         return true;
     }
 
     update(dt, game) {
         this._time += dt;
+        if (this.reversalFlashTimer > 0) {
+            this.reversalFlashTimer = Math.max(0, this.reversalFlashTimer - dt);
+        }
         const input = game.input;
         const player = game.playerSystem?.player;
         const vessel = game.state.autoclave;
@@ -263,9 +325,16 @@ export class ValveSystem {
 
     _syncState(state) {
         if (!state?.valves) return;
+        const cycleProgress = this.activationCount % this.reversalInterval;
         state.valves.ready = this.readyCount;
         state.valves.total = this.valves.length;
         state.valves.venting = this.valves.some((v) => v.state === 'VENTING');
+        state.valves.activations = this.activationCount;
+        state.valves.cycleProgress = cycleProgress;
+        state.valves.reversalInterval = this.reversalInterval;
+        state.valves.reversalArmed = cycleProgress === this.reversalInterval - 1;
+        state.valves.reversalFlash = this.reversalFlashTimer;
+        state.valves.reversalCount = this.reversalCount;
     }
 
     _emitSteamBurst(valve, count) {
@@ -455,17 +524,25 @@ export class ValveSystem {
             // Floating proximity prompt badge
             if (isNear) {
                 const floatY = -v.radius - 26 + Math.sin(time * 4.5) * 2;
+                const willReverse =
+                    v.state === 'READY' &&
+                    this.activationCount % this.reversalInterval === this.reversalInterval - 1;
                 const promptText =
                     v.state === 'READY'
-                        ? `[E / CLICK] VENT -${v.pressureRelief.toFixed(1)} atm`
+                        ? willReverse
+                            ? `⚠ [E / CLICK] VENT — REVERSES ${v.adjacentLanes.join('+')}`
+                            : `[E / CLICK] VENT -${v.pressureRelief.toFixed(1)} atm`
                         : v.state === 'VENTING'
                           ? 'RELEASING STEAM...'
                           : `COOLING ${v.cooldownTimer.toFixed(1)}s`;
                 ctx.font = '600 10px "JetBrains Mono", Consolas, monospace';
                 const tw = ctx.measureText(promptText).width + 18;
-                ctx.fillStyle = 'rgba(10, 14, 22, 0.92)';
-                ctx.strokeStyle =
-                    v.state === 'READY'
+                ctx.fillStyle = willReverse
+                    ? 'rgba(127, 29, 29, 0.92)'
+                    : 'rgba(10, 14, 22, 0.92)';
+                ctx.strokeStyle = willReverse
+                    ? '#f87171'
+                    : v.state === 'READY'
                         ? v.color === 'cyan'
                             ? '#38bdf8'
                             : '#f59e0b'
@@ -476,10 +553,39 @@ export class ValveSystem {
                 ctx.fill();
                 ctx.stroke();
 
-                ctx.fillStyle = v.state === 'READY' ? '#e6edf7' : '#cbd5e1';
+                ctx.fillStyle = willReverse ? '#fee2e2' : v.state === 'READY' ? '#e6edf7' : '#cbd5e1';
                 ctx.fillText(promptText, 0, floatY);
             }
 
+            ctx.restore();
+        }
+
+        // 3. Reversal warning / active banner above chamber when armed (2/3) or triggered
+        if (!onMenu && (this.reversalFlashTimer > 0 || this.activationCount % this.reversalInterval === this.reversalInterval - 1)) {
+            const isTriggered = this.reversalFlashTimer > 0;
+            const blink = 0.65 + 0.35 * Math.sin(time * 9);
+            const bannerText = isTriggered
+                ? `CONVEYOR REVERSAL! (${this.lastReversedLanes.join(', ').toUpperCase()})`
+                : 'WARNING: NEXT VALVE ACTIVATION REVERSES ADJACENT CONVEYORS';
+            ctx.save();
+            ctx.font = '700 11px "JetBrains Mono", Consolas, monospace';
+            const bw = ctx.measureText(bannerText).width + 26;
+            const bx = 640 - bw / 2;
+            const by = 122;
+            ctx.fillStyle = isTriggered
+                ? `rgba(127, 29, 29, ${(0.88 * blink).toFixed(3)})`
+                : 'rgba(120, 53, 15, 0.88)';
+            ctx.strokeStyle = isTriggered ? '#f87171' : '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bw, 24, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(bannerText, 640, by + 12);
             ctx.restore();
         }
     }

@@ -136,6 +136,46 @@ body {
     color: var(--accent-cyan);
 }
 
+.hud-valve-box {
+    min-width: 84px;
+}
+
+.hud-valve-box.is-armed {
+    border-color: rgba(245, 158, 11, 0.72);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+}
+
+.hud-valve-box.is-reversing {
+    border-color: rgba(239, 68, 68, 0.85);
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.38);
+}
+
+.valve-pips {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.valve-pip {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.24);
+    transition: background-color 140ms ease;
+}
+
+.valve-pip.is-filled {
+    background: #38bdf8;
+}
+
+.valve-pip.is-warn {
+    background: #f59e0b;
+}
+
+.valve-pip.is-rev {
+    background: #ef4444;
+}
+
 .hud-pressure-box {
     min-width: 146px;
 }

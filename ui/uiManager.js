@@ -86,6 +86,13 @@ export class UIManager {
             }),
             this.events.on('conveyor:changed', ({ lane, state }) => {
                 this.hud?.showToast(`${lane.label}: ${state}`, 1.5);
+            }),
+            this.events.on('reversal:warning', () => {
+                this.hud?.showToast('WARNING: Next valve activation reverses adjacent conveyors!', 2.5);
+            }),
+            this.events.on('reversal:triggered', ({ valve, reversedLanes }) => {
+                const lanes = reversedLanes.map((l) => l.id.toUpperCase()).join(', ');
+                this.hud?.showToast(`REVERSAL! ${valve.label} reversed: ${lanes}`, 2.6);
             })
         );
 
