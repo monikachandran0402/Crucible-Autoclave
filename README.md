@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 14 — Game States & Local Progression Saving**
+**Phase 15 — Level 1: Foundry Initiation**
 
-Full game state machine (`MENU`, `LEVEL_SELECT`, `PLAYING`, `PAUSED`, `GAMEOVER`, `VICTORY`) across 3 foundry chambers with automatic `localStorage` progression saving, best scores, and level unlocking.
+Tutorial chamber featuring one autoclave, one active conveyor lane (`intake`), wide safe pressure limits (`3.0–9.0 atm`), slag hazards disabled, fast 2-tray sterilization, and guided step-by-step prompts teaching pressure control and sterilization.
 
 ## Folder Structure
 

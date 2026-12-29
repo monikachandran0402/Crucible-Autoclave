@@ -31,19 +31,19 @@ export class ConveyorSystem {
     }
 
     init(game) {
-        this._createLanes();
+        this._createLanes(game.currentLevel);
         this._syncState(game.state);
     }
 
-    reset(game, _level) {
-        this._createLanes();
+    reset(game, level) {
+        this._createLanes(level);
         this._hoveredLane = null;
         this._nearbyLane = null;
         this._time = 0;
         this._syncState(game.state);
     }
 
-    _createLanes() {
+    _createLanes(level = null) {
         const defs = [
             {
                 id: 'intake',
@@ -89,14 +89,17 @@ export class ConveyorSystem {
             },
         ];
 
-        this.lanes = defs.map((d) => ({
-            ...d,
-            scroll: 0,
-            dir: 1,
-            flash: 0,
-            proximityRadius: 82,
-            clickRadius: 34,
-        }));
+        const allowed = Array.isArray(level?.activeLanes) ? level.activeLanes : null;
+        this.lanes = defs
+            .filter((d) => !allowed || allowed.includes(d.id))
+            .map((d) => ({
+                ...d,
+                scroll: 0,
+                dir: 1,
+                flash: 0,
+                proximityRadius: 82,
+                clickRadius: 34,
+            }));
     }
 
     getLane(id) {

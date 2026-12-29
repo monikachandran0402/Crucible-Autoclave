@@ -141,7 +141,13 @@ export class HudView {
             }
         }
         if (this.elObjSafe && state.autoclave) {
+            const safeMin = state.autoclave.safeMin ?? 3.5;
+            const safeMax = state.autoclave.safeMax ?? 8.5;
             this.elObjSafe.classList.toggle('is-done', state.autoclave.pressureZone === 'SAFE');
+            const dot = this.elObjSafe.querySelector('.obj-dot');
+            if (dot && dot.nextSibling) {
+                dot.nextSibling.textContent = `Keep pressure in safe band (${safeMin}–${safeMax})`;
+            }
         }
         if (this.elObjBatch && state.trays) {
             if (this.elObjBatchNum) {

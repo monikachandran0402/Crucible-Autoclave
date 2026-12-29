@@ -32,6 +32,13 @@ export class UIManager {
             this.events.on('state:change', ({ to }) => this._applyState(to)),
             this.events.on('level:loaded', ({ level }) => {
                 this.hud?.setLevelName(level.name);
+                this._tutorialStep = 0;
+                this._activeTutorialSteps = Array.isArray(level.tutorialSteps)
+                    ? level.tutorialSteps
+                    : null;
+                if (this._activeTutorialSteps?.length) {
+                    this.hud?.showToast(this._activeTutorialSteps[0].text, 5.0);
+                }
             }),
             this.events.on('audio:mute', ({ muted }) => {
                 this.hud?.setMuted(muted);
@@ -44,10 +51,15 @@ export class UIManager {
                 this.hud?.showToast(`Move closer to ${fixture.label} to interact`, 1.8);
             }),
             this.events.on('valve:activated', ({ valve, pressureRelief, tempRelief }) => {
-                this.hud?.showToast(
-                    `${valve.label} VENTING — -${pressureRelief.toFixed(1)} atm / -${tempRelief} °C`,
-                    2.1
-                );
+                if (this._activeTutorialSteps && this._tutorialStep < 2) {
+                    this._tutorialStep = 2;
+                    this.hud?.showToast(this._activeTutorialSteps[2].text, 5.0);
+                } else {
+                    this.hud?.showToast(
+                        `${valve.label} VENTING — -${pressureRelief.toFixed(1)} atm / -${tempRelief} °C`,
+                        2.1
+                    );
+                }
             }),
             this.events.on('valve:cooldown', ({ valve }) => {
                 this.hud?.showToast(

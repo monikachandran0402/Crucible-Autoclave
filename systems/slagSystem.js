@@ -32,20 +32,27 @@ export class SlagSystem {
         this._setupZones();
         this.hazards = [];
         this._sparks = [];
+        this.enabled = game.currentLevel?.slagEnabled !== false;
         this._spawnTimer = 2.6;
-        // Seed one active molten hazard and one cooling slab on startup for immediate readability
-        this._spawnHazard(242, 526, 'intake', SLAG_STATES.MOLTEN, game);
-        this._spawnHazard(1038, 526, 'discharge', SLAG_STATES.COOLING, game);
+        if (this.enabled) {
+            this._spawnHazard(242, 526, 'intake', SLAG_STATES.MOLTEN, game);
+            this._spawnHazard(1038, 526, 'discharge', SLAG_STATES.COOLING, game);
+        }
         this._syncState(game.state);
     }
 
-    reset(game, _level) {
+    reset(game, level) {
         this._setupZones();
         this.hazards = [];
         this._sparks = [];
+        this.enabled = level?.slagEnabled !== false;
         this._spawnTimer = 2.6;
         this._time = 0;
         this._nearbySolid = null;
+        if (this.enabled) {
+            this._spawnHazard(242, 526, 'intake', SLAG_STATES.MOLTEN, game);
+            this._spawnHazard(1038, 526, 'discharge', SLAG_STATES.COOLING, game);
+        }
         this._syncState(game.state);
     }
 
@@ -121,7 +128,7 @@ export class SlagSystem {
     }
 
     update(dt, game) {
-        if (dt <= 0) return;
+        if (dt <= 0 || this.enabled === false) return;
         this._time += dt;
 
         const player = game.playerSystem?.player;
@@ -299,7 +306,7 @@ export class SlagSystem {
     }
 
     render(renderer, game) {
-        if (game.state.mode === 'menu') return;
+        if (game.state.mode === 'menu' || this.enabled === false) return;
         const ctx = renderer.ctx;
         const pulse = 0.5 + 0.5 * Math.sin(this._time * 6.0);
 
