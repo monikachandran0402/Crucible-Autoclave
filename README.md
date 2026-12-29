@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 06 — Pressure Systems**
+**Phase 07 — Autoclave Machines**
 
-Dynamic autoclave pressure simulation with safe minimum/maximum operating limits, harmonic pressure fluctuations, furnace pressure surges, zone-based alerts, and diegetic canvas/HUD warning indicators.
+Functional autoclave system where sealed industrial trays cure and seal **only** while vessel pressure remains inside safe operating limits, complete with batch progression, score rewards, pause/resume alerts, and diegetic chamber rack rendering.
 
 ## Folder Structure
 
@@ -39,6 +39,7 @@ Crucible Autoclave/
 │   ├── playerSystem.js        # Operator movement, collisions, dash & proximity prompts
 │   ├── valveSystem.js         # Rotatable steam valves, pressure relief & cooldowns
 │   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation
+│   ├── traySystem.js          # Sealed tray curing gated by safe pressure limits
 │   └── audioSystem.js         # SFX playback, mute & master volume controller
 └── ui/                        # DOM-based HUD and overlay screens
     ├── uiManager.js           # Coordinates UI state transitions via EventBus

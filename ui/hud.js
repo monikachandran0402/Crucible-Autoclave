@@ -19,6 +19,8 @@ export class HudView {
         this.elPressureMarker = root.querySelector('[data-hud="pressure-marker"]');
         this.elPressureSafeZone = root.querySelector('[data-hud="pressure-safe-zone"]');
         this.elIntegrity = root.querySelector('[data-hud="integrity"]');
+        this.elTrays = root.querySelector('[data-hud="trays"]');
+        this.elScore = root.querySelector('[data-hud="score"]');
         this.elPhase = root.querySelector('[data-hud="phase"]');
         this.elHealthBar = root.querySelector('[data-hud="health-bar"]');
         this.elStaminaBar = root.querySelector('[data-hud="stamina-bar"]');
@@ -102,6 +104,12 @@ export class HudView {
         }
         if (this.elIntegrity) {
             this.elIntegrity.textContent = `${Math.round(state.autoclave.integrity)}%`;
+        }
+        if (this.elTrays && state.trays) {
+            this.elTrays.textContent = `${state.trays.completed}/${state.trays.total}`;
+        }
+        if (this.elScore) {
+            this.elScore.textContent = String(state.score ?? 0);
         }
         if (this.elPhase) {
             this.elPhase.textContent = state.autoclave.cyclePhase;

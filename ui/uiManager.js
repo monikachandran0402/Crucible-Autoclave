@@ -68,6 +68,15 @@ export class UIManager {
             }),
             this.events.on('pressure:surge', () => {
                 this.hud?.showToast('Furnace pressure surge incoming!', 1.8);
+            }),
+            this.events.on('tray:complete', ({ tray, completedInBatch, total }) => {
+                this.hud?.showToast(`${tray.label} SEALED (${completedInBatch}/${total}) +250`, 2.0);
+            }),
+            this.events.on('tray:paused', ({ tray }) => {
+                this.hud?.showToast(`${tray.label} paused — restore safe pressure!`, 2.0);
+            }),
+            this.events.on('batch:complete', ({ batch }) => {
+                this.hud?.showToast(`BATCH 0${batch} COMPLETE! Preparing next cycle...`, 2.4);
             })
         );
 

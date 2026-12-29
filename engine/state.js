@@ -35,6 +35,14 @@ export function createInitialState() {
             total: 4,
             venting: false,
         },
+        trays: {
+            batch: 1,
+            completed: 0,
+            total: 3,
+            totalCompleted: 0,
+            activeProgress: 0,
+            status: 'CURING',
+        },
         autoclave: {
             temperature: 22,    // °C
             targetTemp: 180,    // °C
