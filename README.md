@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 08 — Tray Sterilization**
+**Phase 09 — Conveyor System**
 
-Full sealed-tray sterilization cycle with physical chamber movement (`QUEUED → ENTERING → STERILIZING ⇄ PAUSED → EXITING → COMPLETE`), processing duration timers, progress bars, completion status pips, and strict pausing whenever autoclave pressure leaves the safe band.
+Multi-lane conveyor system (`intake`, `chamber`, `discharge`) with interactive `FORWARD`, `STOPPED`, and `REVERSE` states directly driving sealed tray movement into, through, and out of the autoclave chamber.
 
 ## Folder Structure
 
@@ -38,6 +38,7 @@ Crucible Autoclave/
 │   ├── physicsSystem.js       # Velocity integration & bounds clamping foundation
 │   ├── playerSystem.js        # Operator movement, collisions, dash & proximity prompts
 │   ├── valveSystem.js         # Rotatable steam valves, pressure relief & cooldowns
+│   ├── conveyorSystem.js      # Multi-lane conveyors (forward / stopped / reverse)
 │   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation
 │   ├── traySystem.js          # Moving tray sterilization, duration timers & safe gating
 │   └── audioSystem.js         # SFX playback, mute & master volume controller

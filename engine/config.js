@@ -3,8 +3,8 @@
  */
 export const CONFIG = Object.freeze({
     TITLE: 'Crucible Autoclave',
-    VERSION: '0.8.0',
-    PHASE: 'PHASE 08',
+    VERSION: '0.9.0',
+    PHASE: 'PHASE 09',
 
     // Virtual logical resolution (aspect ratio 16:9)
     CANVAS_WIDTH: 1280,

@@ -83,6 +83,9 @@ export class UIManager {
             }),
             this.events.on('batch:complete', ({ batch }) => {
                 this.hud?.showToast(`BATCH 0${batch} COMPLETE! Rolling out next batch...`, 2.4);
+            }),
+            this.events.on('conveyor:changed', ({ lane, state }) => {
+                this.hud?.showToast(`${lane.label}: ${state}`, 1.5);
             })
         );
 

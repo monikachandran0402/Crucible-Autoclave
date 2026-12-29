@@ -87,18 +87,26 @@ export class TraySystem {
 
         const vessel = game.state.autoclave;
         const isSafe = vessel.pressureZone === 'SAFE';
+        const intakeDir = game.conveyorSystem?.getDirection?.('intake') ?? 1;
+        const chamberDir = game.conveyorSystem?.getDirection?.('chamber') ?? 1;
+        const dischargeDir = game.conveyorSystem?.getDirection?.('discharge') ?? 1;
 
-        // 1. Decay flashes & smoothly glide any EXITING trays out to the right conveyor
+        // 1. Decay flashes & move EXITING trays according to discharge lane direction
         for (const tray of this.trays) {
             if (tray.flash > 0) tray.flash = Math.max(0, tray.flash - dt);
 
             if (tray.status === 'EXITING') {
-                tray.x = damp(tray.x, this._exitX, 4.8, dt);
-                if (Math.abs(tray.x - this._exitX) < 3) {
+                const moveSpeed = 105;
+                tray.x += moveSpeed * dischargeDir * dt;
+
+                if (dischargeDir > 0 && tray.x >= this._exitX) {
                     tray.x = this._exitX;
                     tray.status = 'COMPLETE';
                     tray.completedAt = this._time;
                     game.events?.emit('tray:exited', { tray });
+                } else if (dischargeDir < 0 && tray.x < tray.targetX) {
+                    // Reverse lane pulls tray back toward its chamber slot
+                    tray.x = tray.targetX;
                 }
             }
         }
@@ -115,12 +123,17 @@ export class TraySystem {
             return;
         }
 
-        // 3. Gently queue waiting trays closer to the intake lip
+        // 3. Gently queue waiting trays according to intake lane direction
         for (let i = this.activeIndex + 1; i < this.trays.length; i += 1) {
             const qt = this.trays[i];
             if (qt.status === 'QUEUED') {
-                const queueGoalX = this._entryX - (i - this.activeIndex - 1) * 92;
-                qt.x = damp(qt.x, queueGoalX, 3.2, dt);
+                if (intakeDir > 0) {
+                    const queueGoalX = this._entryX - (i - this.activeIndex - 1) * 92;
+                    qt.x = damp(qt.x, queueGoalX, 3.2, dt);
+                } else if (intakeDir < 0) {
+                    const retreatX = this._entryX - 180 - (i - this.activeIndex - 1) * 92;
+                    qt.x = damp(qt.x, retreatX, 2.2, dt);
+                }
             }
         }
 
@@ -130,21 +143,27 @@ export class TraySystem {
             return;
         }
 
-        // 4. Physical movement phase: slide active tray from intake into autoclave slot
+        // 4. Physical movement phase: intake & chamber lanes govern ENTERING motion
         if (tray.status === 'ENTERING') {
-            tray.x = damp(tray.x, tray.targetX, 6.2, dt);
-            if (Math.abs(tray.x - tray.targetX) < 1.5) {
-                tray.x = tray.targetX;
-                tray.status = isSafe ? 'STERILIZING' : 'PAUSED';
-                this._wasPausedByPressure = !isSafe;
-                game.events?.emit('tray:entered', { tray });
-                if (!isSafe) {
-                    game.events?.emit('tray:paused', {
-                        tray,
-                        pressureZone: vessel.pressureZone,
-                        pressure: vessel.pressure,
-                    });
+            const effectiveDir = intakeDir === 0 ? 0 : intakeDir * (chamberDir === 0 ? 0 : 1);
+            if (effectiveDir > 0) {
+                tray.x = damp(tray.x, tray.targetX, 6.2, dt);
+                if (Math.abs(tray.x - tray.targetX) < 1.5) {
+                    tray.x = tray.targetX;
+                    tray.status = isSafe ? 'STERILIZING' : 'PAUSED';
+                    this._wasPausedByPressure = !isSafe;
+                    game.events?.emit('tray:entered', { tray });
+                    if (!isSafe) {
+                        game.events?.emit('tray:paused', {
+                            tray,
+                            pressureZone: vessel.pressureZone,
+                            pressure: vessel.pressure,
+                        });
+                    }
                 }
+            } else if (effectiveDir < 0 || (intakeDir < 0 && chamberDir >= 0)) {
+                // Reverse pulls the entering tray back toward the intake queue
+                tray.x = Math.max(this._entryX - 96, tray.x - 84 * dt);
             }
             this._syncState(game.state);
             return;

@@ -35,6 +35,11 @@ export function createInitialState() {
             total: 4,
             venting: false,
         },
+        conveyors: {
+            intake: 'FORWARD',
+            chamber: 'FORWARD',
+            discharge: 'FORWARD',
+        },
         trays: {
             batch: 1,
             completed: 0,
