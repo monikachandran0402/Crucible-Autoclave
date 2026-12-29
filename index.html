@@ -33,9 +33,16 @@
                         <span class="hud-label">TEMP</span>
                         <span class="hud-value" data-hud="temperature">24.0 °C</span>
                     </div>
-                    <div class="hud-stat">
-                        <span class="hud-label">PRESSURE</span>
-                        <span class="hud-value hud-cyan" data-hud="pressure">1.00 atm</span>
+                    <div class="hud-stat hud-pressure-box" data-hud="pressure-box">
+                        <div class="pressure-header">
+                            <span class="hud-label">PRESSURE</span>
+                            <span class="pressure-pill" data-hud="pressure-zone">SAFE</span>
+                        </div>
+                        <span class="hud-value hud-cyan" data-hud="pressure">4.80 atm</span>
+                        <div class="pressure-track" aria-label="Autoclave pressure range">
+                            <div class="pressure-safe-zone" data-hud="pressure-safe-zone"></div>
+                            <div class="pressure-marker" data-hud="pressure-marker"></div>
+                        </div>
                     </div>
                     <div class="hud-stat">
                         <span class="hud-label">INTEGRITY</span>
@@ -72,11 +79,11 @@
             <!-- Title / Main Menu Overlay -->
             <section class="overlay" data-screen="menu" aria-label="Main menu">
                 <div class="panel menu-panel">
-                    <p class="eyebrow">PHASE 05 &bull; STEAM VALVES</p>
+                    <p class="eyebrow">PHASE 06 &bull; PRESSURE SYSTEMS</p>
                     <h1 class="title">Crucible<br /><span>Autoclave</span></h1>
                     <p class="subtitle">
-                        Interactive rotatable steam valves with live pressure control, cooldown
-                        rings, pressurized steam jets, and chamber cycle feedback.
+                        Dynamic autoclave pressure simulation with safe operating limits,
+                        fluctuations, furnace surges, and live warning indicators.
                     </p>
 
                     <div class="menu-actions">

@@ -136,6 +136,84 @@ body {
     color: var(--accent-cyan);
 }
 
+.hud-pressure-box {
+    min-width: 146px;
+}
+
+.pressure-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pressure-pill {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(34, 197, 94, 0.2);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+.hud-pressure-box.is-warning .pressure-pill {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.55);
+}
+
+.hud-pressure-box.is-low .pressure-pill {
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.5);
+}
+
+.hud-pressure-box.is-critical {
+    border-color: rgba(239, 68, 68, 0.75);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.3);
+}
+
+.hud-pressure-box.is-critical .pressure-pill {
+    background: rgba(239, 68, 68, 0.28);
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.75);
+}
+
+.pressure-track {
+    position: relative;
+    height: 6px;
+    margin-top: 3px;
+    background: rgba(100, 116, 139, 0.28);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.pressure-safe-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 29%;
+    width: 42%;
+    background: rgba(34, 197, 94, 0.38);
+    border-left: 1px solid rgba(74, 222, 128, 0.7);
+    border-right: 1px solid rgba(74, 222, 128, 0.7);
+}
+
+.pressure-marker {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 4px;
+    margin-left: -2px;
+    background: #e6edf7;
+    border-radius: 2px;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+    transition: left 90ms linear;
+}
+
 .hud-meters {
     min-width: 118px;
     gap: 5px;

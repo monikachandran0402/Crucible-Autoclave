@@ -54,6 +54,20 @@ export class UIManager {
                     `${valve.label} cooling (${valve.cooldownTimer.toFixed(1)}s left)`,
                     1.5
                 );
+            }),
+            this.events.on('pressure:zoneChange', ({ to }) => {
+                if (to === 'CRITICAL') {
+                    this.hud?.showToast('CRITICAL OVERPRESSURE — VENT VALVES NOW!', 2.6);
+                } else if (to === 'HIGH') {
+                    this.hud?.showToast('WARNING: Pressure above safe maximum', 2.0);
+                } else if (to === 'LOW') {
+                    this.hud?.showToast('WARNING: Low pressure stall detected', 2.0);
+                } else if (to === 'SAFE') {
+                    this.hud?.showToast('Pressure stabilized inside safe range', 1.8);
+                }
+            }),
+            this.events.on('pressure:surge', () => {
+                this.hud?.showToast('Furnace pressure surge incoming!', 1.8);
             })
         );
 

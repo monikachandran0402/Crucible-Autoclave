@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 05 — Steam Valves**
+**Phase 06 — Pressure Systems**
 
-Interactive foundry steam valve system with smooth rotating handwheels, live chamber pressure & temperature relief, cooldown rings, pressurized steam jets, and keyboard/mouse proximity feedback.
+Dynamic autoclave pressure simulation with safe minimum/maximum operating limits, harmonic pressure fluctuations, furnace pressure surges, zone-based alerts, and diegetic canvas/HUD warning indicators.
 
 ## Folder Structure
 

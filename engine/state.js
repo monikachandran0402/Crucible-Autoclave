@@ -38,10 +38,19 @@ export function createInitialState() {
         autoclave: {
             temperature: 22,    // °C
             targetTemp: 180,    // °C
-            pressure: 1.0,      // atm
-            maxPressure: 12.0,  // atm
+            pressure: 4.6,      // atm (starts inside safe operating band)
+            minPressure: 1.0,   // atm absolute floor
+            safeMin: 3.5,       // atm lower safe threshold
+            safeMax: 8.5,       // atm upper safe threshold
+            warningMin: 2.2,    // atm low-pressure warning threshold
+            warningMax: 9.8,    // atm high-pressure warning threshold
+            maxPressure: 12.0,  // atm critical ceiling
+            pressureZone: 'SAFE',   // LOW | SAFE | HIGH | CRITICAL
+            pressureTrend: 'STABLE', // RISING | FALLING | STABLE
+            warningLevel: 0,    // 0 safe | 1 warning | 2 critical
+            surgeActive: false,
             integrity: 100,     // %
-            cyclePhase: 'IDLE', // IDLE | HEATING | HOLD | VENTING | CRITICAL
+            cyclePhase: 'HOLD', // IDLE | HEATING | HOLD | VENTING | CRITICAL
         },
     };
 }

@@ -299,9 +299,13 @@ export class Game {
         this.environment.renderForeground(this.renderer.ctx);
         this.renderer.endCamera();
 
-        // Screen-space reticle & subtle vignette post pass
+        // Screen-space reticle, pressure warning overlay & vignette post pass
         if (this.state.mode === GAME_STATES.PLAYING) {
             this.renderer.drawPointerReticle(this.input.pointer);
+            this.renderer.drawPressureWarning(
+                this.state.autoclave,
+                this.state.renderTime
+            );
         }
         this.renderer.drawVignette();
 

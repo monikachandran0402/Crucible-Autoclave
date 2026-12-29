@@ -366,20 +366,61 @@ export class Renderer {
         ctx.arc(cx, cy, radius - 26, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Segmented pressure arc indicator around inner ring
-        const pressureRatio = clamp(
-            state.autoclave.pressure / (state.autoclave.maxPressure || 12),
-            0.08,
-            1
-        );
+        // Segmented pressure arc indicator with safe operating band markers
+        const maxP = state.autoclave.maxPressure || 12;
+        const safeMinRatio = clamp((state.autoclave.safeMin ?? 3.5) / maxP, 0, 1);
+        const safeMaxRatio = clamp((state.autoclave.safeMax ?? 8.5) / maxP, 0, 1);
+        const pressureRatio = clamp(state.autoclave.pressure / maxP, 0.04, 1);
+        const zone = state.autoclave.pressureZone ?? 'SAFE';
         const startArc = Math.PI * 0.75;
         const maxSweep = Math.PI * 1.5;
-        ctx.strokeStyle = CONFIG.COLORS.amber;
-        ctx.lineWidth = 4;
+
+        // Track background arc
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
+        ctx.lineWidth = 6;
         ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius - 44, startArc, startArc + maxSweep);
+        ctx.stroke();
+
+        // Shaded safe operating band (safeMin..safeMax)
+        ctx.strokeStyle = 'rgba(34, 197, 94, 0.35)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(
+            cx,
+            cy,
+            radius - 44,
+            startArc + maxSweep * safeMinRatio,
+            startArc + maxSweep * safeMaxRatio
+        );
+        ctx.stroke();
+
+        // Active live pressure fill colored by zone
+        const zoneColor =
+            zone === 'CRITICAL'
+                ? '#ef4444'
+                : zone === 'HIGH'
+                  ? '#f59e0b'
+                  : zone === 'LOW'
+                    ? '#38bdf8'
+                    : '#22c55e';
+        ctx.strokeStyle = zoneColor;
+        ctx.lineWidth = zone === 'CRITICAL' ? 5.5 + breathe * 1.5 : 4.2;
         ctx.beginPath();
         ctx.arc(cx, cy, radius - 44, startArc, startArc + maxSweep * pressureRatio);
         ctx.stroke();
+
+        // Tick markers at safeMin and safeMax thresholds
+        for (const tRatio of [safeMinRatio, safeMaxRatio]) {
+            const ta = startArc + maxSweep * tRatio;
+            ctx.strokeStyle = tRatio === safeMaxRatio ? '#f87171' : '#7dd3fc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ta) * (radius - 52), cy + Math.sin(ta) * (radius - 52));
+            ctx.lineTo(cx + Math.cos(ta) * (radius - 36), cy + Math.sin(ta) * (radius - 36));
+            ctx.stroke();
+        }
 
         // Crucible inner hex core with smooth pulse scale
         const hexRadius = 56 + breathe * 3 + pulseImpulse * 14;
@@ -498,6 +539,67 @@ export class Renderer {
         ctx.moveTo(0, r - 4);
         ctx.lineTo(0, r + 5);
         ctx.stroke();
+        ctx.restore();
+    }
+
+    /**
+     * Draws a pulsing edge warning vignette when autoclave pressure exits
+     * safe minimum / maximum operating limits.
+     * @param {Object} autoclave
+     * @param {number} timeSec
+     */
+    drawPressureWarning(autoclave, timeSec) {
+        const level = autoclave?.warningLevel ?? 0;
+        if (level <= 0) return;
+
+        const { ctx, width, height } = this;
+        const isCritical = level >= 2;
+        const isLow = autoclave?.pressureZone === 'LOW';
+        const pulse = 0.5 + 0.5 * Math.sin(timeSec * (isCritical ? 9.5 : 4.5));
+        const alpha = isCritical ? 0.16 + pulse * 0.22 : 0.08 + pulse * 0.1;
+
+        const color = isLow
+            ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
+            : isCritical
+              ? `rgba(239, 68, 68, ${alpha.toFixed(3)})`
+              : `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
+
+        ctx.save();
+        const edgeGrad = ctx.createRadialGradient(
+            width * 0.5,
+            height * 0.5,
+            width * 0.28,
+            width * 0.5,
+            height * 0.5,
+            width * 0.62
+        );
+        edgeGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        edgeGrad.addColorStop(1, color);
+        ctx.fillStyle = edgeGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Top-center warning banner on critical overpressure or stall
+        if (isCritical) {
+            const text = isLow
+                ? 'LOW PRESSURE STALL'
+                : 'CRITICAL OVERPRESSURE — VENT VALVES';
+            ctx.font = '700 12px "JetBrains Mono", Consolas, monospace';
+            const tw = ctx.measureText(text).width + 28;
+            ctx.fillStyle = isLow
+                ? 'rgba(12, 74, 110, 0.88)'
+                : 'rgba(127, 29, 29, 0.9)';
+            ctx.strokeStyle = isLow ? '#38bdf8' : '#f87171';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(width / 2 - tw / 2, 86, tw, 26, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, width / 2, 99);
+        }
         ctx.restore();
     }
 

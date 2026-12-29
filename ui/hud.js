@@ -14,6 +14,10 @@ export class HudView {
         this.elTimer = root.querySelector('[data-hud="timer"]');
         this.elTemp = root.querySelector('[data-hud="temperature"]');
         this.elPressure = root.querySelector('[data-hud="pressure"]');
+        this.elPressureBox = root.querySelector('[data-hud="pressure-box"]');
+        this.elPressureZone = root.querySelector('[data-hud="pressure-zone"]');
+        this.elPressureMarker = root.querySelector('[data-hud="pressure-marker"]');
+        this.elPressureSafeZone = root.querySelector('[data-hud="pressure-safe-zone"]');
         this.elIntegrity = root.querySelector('[data-hud="integrity"]');
         this.elPhase = root.querySelector('[data-hud="phase"]');
         this.elHealthBar = root.querySelector('[data-hud="health-bar"]');
@@ -69,7 +73,32 @@ export class HudView {
             this.elTemp.textContent = `${state.autoclave.temperature.toFixed(1)} °C`;
         }
         if (this.elPressure) {
-            this.elPressure.textContent = `${state.autoclave.pressure.toFixed(2)} atm`;
+            const arrow =
+                state.autoclave.pressureTrend === 'RISING'
+                    ? ' ▲'
+                    : state.autoclave.pressureTrend === 'FALLING'
+                      ? ' ▼'
+                      : '';
+            this.elPressure.textContent = `${state.autoclave.pressure.toFixed(2)} atm${arrow}`;
+        }
+        if (this.elPressureBox && state.autoclave) {
+            const { pressure, minPressure = 1, maxPressure = 12, safeMin = 3.5, safeMax = 8.5, pressureZone = 'SAFE', warningLevel = 0 } = state.autoclave;
+            const span = Math.max(0.1, maxPressure - minPressure);
+            const pct = Math.max(0, Math.min(100, ((pressure - minPressure) / span) * 100));
+            const safeLeft = Math.max(0, Math.min(100, ((safeMin - minPressure) / span) * 100));
+            const safeWidth = Math.max(0, Math.min(100 - safeLeft, ((safeMax - safeMin) / span) * 100));
+
+            if (this.elPressureMarker) this.elPressureMarker.style.left = `${pct.toFixed(1)}%`;
+            if (this.elPressureSafeZone) {
+                this.elPressureSafeZone.style.left = `${safeLeft.toFixed(1)}%`;
+                this.elPressureSafeZone.style.width = `${safeWidth.toFixed(1)}%`;
+            }
+            if (this.elPressureZone) {
+                this.elPressureZone.textContent = pressureZone === 'CRITICAL' ? 'CRIT' : pressureZone;
+            }
+            this.elPressureBox.classList.toggle('is-warning', warningLevel === 1 && pressureZone !== 'LOW');
+            this.elPressureBox.classList.toggle('is-low', pressureZone === 'LOW');
+            this.elPressureBox.classList.toggle('is-critical', warningLevel >= 2 && pressureZone !== 'LOW');
         }
         if (this.elIntegrity) {
             this.elIntegrity.textContent = `${Math.round(state.autoclave.integrity)}%`;
