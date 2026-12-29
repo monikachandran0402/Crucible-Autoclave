@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 18 — Level 4: Final Smelting Hall**
+**Phase 19 — Difficulty Balancing**
 
-Hardest foundry chamber featuring dual pressurized autoclaves (`MAIN` + `HALL EAST`), faster complex conveyors (`1.45×` speed with reversed starting chamber lane), aggressive slag hazards (`9` max, `3.1s` drip interval), and tight sterilization timing (`5` trays, `4.6–7.4 atm`).
+Centralized progressive difficulty table (`levels/difficultyConfig.js`) applied automatically by `LevelLoader` so pressure bands, build rates, conveyor speeds, slag hazards, tray counts, and processing times scale smoothly from **Level 1 (EASY)** to **Level 4 (HARD)**.
 
 ## Folder Structure
 
@@ -29,6 +29,7 @@ Crucible Autoclave/
 │   ├── audio/                 # Sound effects & ambience
 │   └── data/                  # External JSON definitions / tuning tables
 ├── levels/                    # Level blueprints and loader
+│   ├── difficultyConfig.js    # Centralized progressive difficulty balancing table
 │   ├── level01.js             # Starter chamber calibration blueprint
 │   ├── levelRegistry.js       # Central level registry & lookup helpers
 │   └── levelLoader.js         # Safe cloning & normalization loader

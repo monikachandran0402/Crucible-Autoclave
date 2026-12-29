@@ -1,4 +1,5 @@
 import { getLevelDefinition, LEVEL_REGISTRY } from './levelRegistry.js';
+import { applyDifficultyBalance } from './difficultyConfig.js';
 
 /**
  * Loads and clones level definitions so runtime mutations never corrupt
@@ -13,7 +14,7 @@ export class LevelLoader {
         if (!source) {
             throw new Error(`No level definitions registered for "${levelId}"`);
         }
-        return this._normalize(structuredClone(source));
+        return applyDifficultyBalance(this._normalize(structuredClone(source)));
     }
 
     _normalize(data) {
