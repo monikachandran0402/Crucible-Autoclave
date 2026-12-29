@@ -131,18 +131,22 @@
             <!-- Title / Main Menu Overlay -->
             <section class="overlay" data-screen="menu" aria-label="Main menu">
                 <div class="panel menu-panel">
-                    <p class="eyebrow">PHASE 13 &bull; HUD DESIGN</p>
+                    <p class="eyebrow">PHASE 14 &bull; GAME STATES &amp; SAVING</p>
                     <h1 class="title">Crucible<br /><span>Autoclave</span></h1>
                     <p class="subtitle">
-                        Complete industrial HUD displaying pressure safe bands, tray sterilization
-                        progress, live objectives, valve counters, conveyor directions, and hazard alerts.
+                        Play across three industrial chambers with saved local progression,
+                        level selection, pause, game over, and victory states.
                     </p>
+                    <p class="save-summary" data-ui="save-summary">PROGRESS SAVED: 0/3 CHAMBERS CLEARED</p>
 
                     <div class="menu-actions">
                         <button type="button" class="btn btn-primary" data-action="start">
                             ENTER CHAMBER
                         </button>
-                        <button type="button" class="btn btn-secondary" data-action="debug">
+                        <button type="button" class="btn btn-secondary" data-action="level-select">
+                            SELECT LEVEL
+                        </button>
+                        <button type="button" class="btn btn-ghost" data-action="debug">
                             TOGGLE TELEMETRY
                         </button>
                     </div>
@@ -153,6 +157,23 @@
                         <span><kbd>E</kbd> / <kbd>Click</kbd> Interact</span>
                         <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Lanes</span>
                         <span><kbd>F3</kbd> Debug</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Level Selection Overlay -->
+            <section class="overlay is-hidden" data-screen="level_select" aria-label="Level selection">
+                <div class="panel level-panel">
+                    <p class="eyebrow">SELECT CHAMBER</p>
+                    <h2 class="overlay-title">Level Select</h2>
+                    <div class="level-grid" data-ui="level-grid"></div>
+                    <div class="menu-actions" style="margin-top: 16px;">
+                        <button type="button" class="btn btn-ghost btn-sm" data-action="reset-progress">
+                            RESET SAVED PROGRESS
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-action="menu">
+                            BACK TO MENU
+                        </button>
                     </div>
                 </div>
             </section>
@@ -168,6 +189,68 @@
                         </button>
                         <button type="button" class="btn btn-secondary" data-action="restart">
                             RESET CHAMBER
+                        </button>
+                        <button type="button" class="btn btn-ghost" data-action="level-select">
+                            LEVEL SELECT
+                        </button>
+                        <button type="button" class="btn btn-ghost" data-action="menu">
+                            MAIN MENU
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Game Over Overlay -->
+            <section class="overlay is-hidden" data-screen="gameover" aria-label="Game over">
+                <div class="panel gameover-panel">
+                    <p class="eyebrow is-danger">CONTAINMENT FAILURE</p>
+                    <h2 class="overlay-title">Game Over</h2>
+                    <p class="subtitle" data-ui="gameover-reason">Autoclave breach detected.</p>
+                    <div class="result-stats">
+                        <div class="result-stat">
+                            <span class="hud-label">FINAL SCORE</span>
+                            <span class="hud-value" data-ui="gameover-score">0</span>
+                        </div>
+                    </div>
+                    <div class="menu-actions">
+                        <button type="button" class="btn btn-primary" data-action="restart">
+                            RETRY CHAMBER
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-action="level-select">
+                            LEVEL SELECT
+                        </button>
+                        <button type="button" class="btn btn-ghost" data-action="menu">
+                            MAIN MENU
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Victory Overlay -->
+            <section class="overlay is-hidden" data-screen="victory" aria-label="Victory">
+                <div class="panel victory-panel">
+                    <p class="eyebrow is-success">CYCLE COMPLETE</p>
+                    <h2 class="overlay-title">Chamber Cleared!</h2>
+                    <p class="subtitle" data-ui="victory-level">Chamber 01 — Calibration</p>
+                    <div class="result-stats">
+                        <div class="result-stat">
+                            <span class="hud-label">SCORE</span>
+                            <span class="hud-value hud-accent" data-ui="victory-score">0</span>
+                        </div>
+                        <div class="result-stat">
+                            <span class="hud-label">BEST</span>
+                            <span class="hud-value hud-cyan" data-ui="victory-best">0</span>
+                        </div>
+                    </div>
+                    <div class="menu-actions">
+                        <button type="button" class="btn btn-primary" data-action="next-level">
+                            NEXT CHAMBER
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-action="restart">
+                            REPLAY
+                        </button>
+                        <button type="button" class="btn btn-ghost" data-action="level-select">
+                            LEVEL SELECT
                         </button>
                         <button type="button" class="btn btn-ghost" data-action="menu">
                             MAIN MENU

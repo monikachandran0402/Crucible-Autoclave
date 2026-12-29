@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 13 — HUD Design**
+**Phase 14 — Game States & Local Progression Saving**
 
-Complete industrial HUD displaying autoclave pressure, safe operating bands, live tray sterilization progress bars, objectives checklist, valve activation counters (`X/3` pips), conveyor lane directions (`L1–L3`), and active hazard warnings.
+Full game state machine (`MENU`, `LEVEL_SELECT`, `PLAYING`, `PAUSED`, `GAMEOVER`, `VICTORY`) across 3 foundry chambers with automatic `localStorage` progression saving, best scores, and level unlocking.
 
 ## Folder Structure
 

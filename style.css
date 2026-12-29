@@ -443,6 +443,126 @@ body {
     border-color: #f87171;
 }
 
+/* Phase 14 Game States, Level Select & Result Panels
+   -------------------------------------------------------------------------- */
+.save-summary {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: #4ade80;
+    margin: -10px 0 18px;
+}
+
+.eyebrow.is-danger {
+    color: #f87171;
+}
+
+.eyebrow.is-success {
+    color: #4ade80;
+}
+
+.level-panel {
+    max-width: 560px;
+}
+
+.level-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+}
+
+.level-card {
+    appearance: none;
+    width: 100%;
+    padding: 12px 14px;
+    background: rgba(20, 26, 38, 0.85);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.level-card:hover:not(:disabled) {
+    border-color: var(--accent-amber);
+    background: rgba(30, 39, 56, 0.92);
+}
+
+.level-card.is-completed {
+    border-color: rgba(34, 197, 94, 0.5);
+}
+
+.level-card.is-locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.level-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.level-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-amber);
+}
+
+.level-badge {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+}
+
+.level-card.is-completed .level-badge {
+    background: rgba(34, 197, 94, 0.2);
+    color: #4ade80;
+}
+
+.level-card.is-locked .level-badge {
+    background: rgba(100, 116, 139, 0.24);
+    color: #94a3b8;
+}
+
+.level-name {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.level-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+.result-stats {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.result-stat {
+    min-width: 120px;
+    padding: 10px 14px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
 /* Full-screen Overlays & Panels
    -------------------------------------------------------------------------- */
 .overlay {

@@ -102,6 +102,10 @@ export class UIManager {
             }),
             this.events.on('collision:trayBlocked', ({ tray }) => {
                 this.hud?.showToast(`${tray.label} blocked by solidified slag — clear it!`, 2.0);
+            }),
+            this.events.on('progress:reset', () => {
+                this.menus.renderLevelGrid(this.game.getLevelSelectData());
+                this.menus.updateSaveSummary(this.game.getLevelSelectData());
             })
         );
 
@@ -125,7 +129,12 @@ export class UIManager {
 
     _applyState(mode) {
         if (mode === GAME_STATES.MENU) {
+            this.menus.updateSaveSummary(this.game.getLevelSelectData());
             this.menus.showScreen('menu');
+            this.hud?.setVisible(false);
+        } else if (mode === GAME_STATES.LEVEL_SELECT) {
+            this.menus.renderLevelGrid(this.game.getLevelSelectData());
+            this.menus.showScreen('level_select');
             this.hud?.setVisible(false);
         } else if (mode === GAME_STATES.PLAYING) {
             this.menus.showScreen(null);
@@ -133,6 +142,17 @@ export class UIManager {
         } else if (mode === GAME_STATES.PAUSED) {
             this.menus.showScreen('pause');
             this.hud?.setVisible(true);
+        } else if (mode === GAME_STATES.GAMEOVER) {
+            this.menus.renderGameOver({
+                reason: this.game.state.gameOverReason,
+                score: this.game.state.score,
+            });
+            this.menus.showScreen('gameover');
+            this.hud?.setVisible(false);
+        } else if (mode === GAME_STATES.VICTORY) {
+            this.menus.renderVictory(this.game.state.lastVictory);
+            this.menus.showScreen('victory');
+            this.hud?.setVisible(false);
         } else {
             this.menus.showScreen(null);
             this.hud?.setVisible(false);

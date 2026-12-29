@@ -8,7 +8,9 @@ import { AnimationManager, Easing, damp } from './animation.js';
 import { Camera } from './camera.js';
 import { FoundryEnvironment } from './environment.js';
 import { createInitialState } from './state.js';
+import { ProgressStorage } from './storage.js';
 import { LevelLoader } from '../levels/levelLoader.js';
+import { getAllLevelDefinitions, getNextLevelDefinition } from '../levels/levelRegistry.js';
 import { SystemManager } from '../systems/systemManager.js';
 import { EntitySystem } from '../systems/entitySystem.js';
 import { PhysicsSystem } from '../systems/physicsSystem.js';
@@ -33,6 +35,7 @@ export class Game {
      */
     constructor(canvas, uiRoot) {
         this.events = new EventBus();
+        this.storage = new ProgressStorage();
         this.assets = new AssetManager();
         this.renderer = new Renderer(canvas);
         this.input = new InputManager(canvas, this.renderer);
@@ -137,12 +140,83 @@ export class Game {
         return level;
     }
 
-    startGame(levelId = 'level-01') {
-        this.loadLevel(levelId);
+    startGame(levelId = null) {
+        const targetId = levelId ?? this.storage.data.lastPlayedLevelId ?? 'level-01';
+        this.storage.recordLevelStart(targetId);
+        this.loadLevel(targetId);
         this.state.score = 0;
+        this.state.gameOverReason = null;
+        this.state.lastVictory = null;
         this._playChamberReveal();
         this.triggerPulse(CONFIG.CANVAS_WIDTH / 2, CONFIG.CANVAS_HEIGHT / 2, 'amber');
         this.setState(GAME_STATES.PLAYING);
+    }
+
+    openLevelSelect() {
+        this.setState(GAME_STATES.LEVEL_SELECT);
+    }
+
+    startNextLevel() {
+        const next = this.currentLevel ? getNextLevelDefinition(this.currentLevel.id) : null;
+        if (next) {
+            this.startGame(next.id);
+        } else {
+            this.openLevelSelect();
+        }
+    }
+
+    triggerGameOver(reason = 'Autoclave breach detected') {
+        if (this.state.mode !== GAME_STATES.PLAYING) return;
+        this.state.gameOverReason = reason;
+        this.camera.addShake(0.45);
+        this.setState(GAME_STATES.GAMEOVER);
+        this.events.emit('game:gameover', {
+            reason,
+            score: this.state.score,
+            levelId: this.currentLevel?.id ?? null,
+        });
+    }
+
+    triggerVictory() {
+        if (this.state.mode !== GAME_STATES.PLAYING) return;
+        const levelId = this.currentLevel?.id ?? 'level-01';
+        const nextLevel = getNextLevelDefinition(levelId);
+        const result = this.storage.recordVictory(
+            levelId,
+            this.state.score,
+            nextLevel?.id ?? null
+        );
+        this.state.lastVictory = {
+            levelId,
+            levelName: this.currentLevel?.name ?? levelId,
+            score: this.state.score,
+            elapsedTime: this.state.elapsedTime,
+            nextLevelId: nextLevel?.id ?? null,
+            nextLevelName: nextLevel?.name ?? null,
+            ...result,
+        };
+        this.setState(GAME_STATES.VICTORY);
+        this.events.emit('game:victory', this.state.lastVictory);
+    }
+
+    getLevelSelectData() {
+        return getAllLevelDefinitions().map((lvl) => ({
+            id: lvl.id,
+            index: lvl.index,
+            name: lvl.name,
+            description: lvl.description,
+            trayCount: lvl.trayCount ?? 3,
+            safeMin: lvl.autoclave.safeMin,
+            safeMax: lvl.autoclave.safeMax,
+            unlocked: this.storage.isUnlocked(lvl.id),
+            completed: this.storage.isCompleted(lvl.id),
+            bestScore: this.storage.getBestScore(lvl.id),
+        }));
+    }
+
+    resetProgress() {
+        this.storage.reset();
+        this.events.emit('progress:reset');
     }
 
     togglePause() {
@@ -397,12 +471,28 @@ export class Game {
     }
 
     _registerEventHandlers() {
-        this.events.on('ui:start', () => this.startGame());
+        this.events.on('ui:start', (payload) => this.startGame(payload?.levelId ?? null));
+        this.events.on('ui:levelSelect', () => this.openLevelSelect());
+        this.events.on('ui:nextLevel', () => this.startNextLevel());
+        this.events.on('ui:resetProgress', () => this.resetProgress());
         this.events.on('ui:resume', () => this.togglePause());
         this.events.on('ui:pause', () => this.togglePause());
         this.events.on('ui:restart', () => this.restartLevel());
         this.events.on('ui:menu', () => this.returnToMenu());
         this.events.on('ui:mute', () => this.toggleMute());
         this.events.on('ui:debug', () => this.toggleDebug());
+
+        // End-state hooks
+        this.events.on('autoclave:breach', () => {
+            this.triggerGameOver('Vessel integrity lost — critical overpressure breach!');
+        });
+        this.events.on('player:damaged', ({ health }) => {
+            if (health <= 0) {
+                this.triggerGameOver('Operator incapacitated by molten slag burns.');
+            }
+        });
+        this.events.on('batch:complete', () => {
+            this.triggerVictory();
+        });
     }
 }
