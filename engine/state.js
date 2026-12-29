@@ -41,6 +41,12 @@ export function createInitialState() {
             reversalFlash: 0,
             reversalCount: 0,
         },
+        slag: {
+            active: 0,
+            molten: 0,
+            cooling: 0,
+            solidified: 0,
+        },
         conveyors: {
             intake: 'FORWARD',
             chamber: 'FORWARD',

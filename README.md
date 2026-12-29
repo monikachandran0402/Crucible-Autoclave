@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 10 — Reversal Mechanic**
+**Phase 11 — Slag Hazards**
 
-Every third successful steam valve activation reverses its adjacent conveyor lane(s), complete with live activation counters (`X/3` pips), proximity warnings, HUD alerts, and canvas reversal banners.
+Dynamic molten, cooling, and solidified slag hazards inside marked dangerous conveyor drop zones, complete with burn damage, knockback/spark collisions, solid basalt pushouts, and interactive clearing.
 
 ## Folder Structure
 
@@ -41,6 +41,7 @@ Crucible Autoclave/
 │   ├── conveyorSystem.js      # Multi-lane conveyors (forward / stopped / reverse)
 │   ├── autoclaveSystem.js     # Chamber thermodynamics & pressure simulation
 │   ├── traySystem.js          # Moving tray sterilization, duration timers & safe gating
+│   ├── slagSystem.js          # Molten / cooling / solidified slag hazards & danger zones
 │   └── audioSystem.js         # SFX playback, mute & master volume controller
 └── ui/                        # DOM-based HUD and overlay screens
     ├── uiManager.js           # Coordinates UI state transitions via EventBus

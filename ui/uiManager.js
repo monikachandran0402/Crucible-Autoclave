@@ -93,6 +93,12 @@ export class UIManager {
             this.events.on('reversal:triggered', ({ valve, reversedLanes }) => {
                 const lanes = reversedLanes.map((l) => l.id.toUpperCase()).join(', ');
                 this.hud?.showToast(`REVERSAL! ${valve.label} reversed: ${lanes}`, 2.6);
+            }),
+            this.events.on('slag:hit', ({ damage, state }) => {
+                this.hud?.showToast(`OUCH! ${state} slag burn (-${damage} HP)`, 1.7);
+            }),
+            this.events.on('slag:cleared', () => {
+                this.hud?.showToast('Solidified slag cleared! +50', 1.6);
             })
         );
 
