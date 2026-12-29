@@ -1,8 +1,8 @@
 # Crucible Autoclave
 
-**Phase 22 — Win & Lose Systems**
+**Phase 23 — Game Testing**
 
-Complete objective completion, autoclave breach & operator KO game-over conditions, detailed victory & game-over result screens (score, best, time, trays), retry/next-chamber buttons, and instant `R` level restart from any active or end state.
+All 4 foundry chambers (`level-01` through `level-04`), player controls, dynamic pressure mechanics, 3rd-activation conveyor reversals, slag hazards, unified multi-pass collisions, HUD bindings, audio/effects, and progression saving verified end-to-end.
 
 ## Folder Structure
 
